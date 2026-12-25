@@ -1,0 +1,25 @@
+import { t } from '@shared/i18n'
+import type { SettingsSnapshot } from '@shared/types'
+import type { ScreenShieldApi } from '../../preload/api'
+import { AppearanceSection } from './appearance-section'
+import { HotkeySection } from './hotkey-section'
+import { LicenseSection } from './license-section'
+import { SilentSection } from './silent-section'
+
+export interface SettingsProps {
+  snapshot: SettingsSnapshot
+  api: ScreenShieldApi['settings']
+}
+
+export function SettingsView(props: SettingsProps) {
+  return (
+    <main className="mx-auto max-w-xl px-6 pt-6 pb-8">
+      <h1 className="pb-5 text-xl font-semibold">{t.settings.heading}</h1>
+      <HotkeySection {...props} />
+      <AppearanceSection {...props} />
+      <SilentSection {...props} />
+      <LicenseSection {...props} />
+      <p className="text-muted">{t.settings.version(props.snapshot.version)}</p>
+    </main>
+  )
+}

@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-canvas: #eef2f3;
+  --color-surface: #ffffff;
+  --color-ink: #16262c;
+  --color-muted: #52666e;
+  --color-line: #cdd8db;
+  --color-accent: #0b6b78;
+  --color-accent-strong: #07525c;
+  --color-signal: #ffb224;
+  --color-danger: #a62b1f;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply m-0 font-sans text-sm text-ink;
+  }
+  /* Overlayet skal være helt gennemsigtigt og må aldrig rulle eller markere tekst. */
+  body.overlay {
+    @apply overflow-hidden bg-transparent select-none;
+  }
+  body.settings {
+    @apply bg-canvas;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+}

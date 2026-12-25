@@ -1,0 +1,40 @@
+import { contextBridge, ipcRenderer, type IpcRendererEvent } from 'electron'
+import type { EventChannel, EventMap, InvokeChannel, InvokeMap } from '@shared/ipc'
+import type { ScreenShieldApi } from './api'
+
+const call =
+  <C extends InvokeChannel>(channel: C) =>
+  (...args: InvokeMap[C]['args']): Promise<InvokeMap[C]['result']> =>
+    ipcRenderer.invoke(channel, ...args)
+
+const subscribe =
+  <C extends EventChannel>(channel: C) =>
+  (listener: (payload: EventMap[C]) => void): (() => void) => {
+    const handler = (_event: IpcRendererEvent, payload: EventMap[C]): void => listener(payload)
+    ipcRenderer.on(channel, handler)
+    return () => void ipcRenderer.removeListener(channel, handler)
+  }
+
+const api: ScreenShieldApi = {
+  overlay: {
+    getState: call('overlay:get-state'),
+    createShield: call('overlay:create-shield'),
+    updateShield: call('overlay:update-shield'),
+    removeShield: call('overlay:remove-shield'),
+    exitEdit: call('overlay:exit-edit'),
+    onState: subscribe('overlay:state')
+  },
+  settings: {
+    getSnapshot: call('settings:get-snapshot'),
+    setAppearance: call('settings:set-appearance'),
+    setHotkey: call('settings:set-hotkey'),
+    captureHotkey: call('settings:capture-hotkey'),
+    setSilentMode: call('settings:set-silent-mode'),
+    openOsFocus: call('settings:open-os-focus'),
+    activateLicense: call('settings:activate-license'),
+    deactivateLicense: call('settings:deactivate-license'),
+    onSnapshot: subscribe('settings:snapshot')
+  }
+}
+
+contextBridge.exposeInMainWorld('screenShield', api)

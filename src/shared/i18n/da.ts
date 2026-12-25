@@ -1,0 +1,135 @@
+export const da = {
+  appName: 'ScreenShield',
+  tray: {
+    tooltip: 'ScreenShield',
+    edit: 'Rediger skjolde',
+    toggle: 'Vis eller skjul alle skjolde',
+    clear: 'Ryd alle skjolde',
+    settings: 'Indstillinger',
+    quit: 'Afslut'
+  },
+  menu: {
+    edit: 'Rediger',
+    undo: 'Fortryd',
+    redo: 'Gentag',
+    cut: 'Klip',
+    copy: 'Kopiér',
+    paste: 'Sæt ind',
+    selectAll: 'Vælg alt',
+    closeWindow: 'Luk vindue'
+  },
+  notifications: {
+    hotkeyConflictTitle: 'Genvejstasten er optaget',
+    hotkeyConflictBody: (hotkey: string) =>
+      `${hotkey} bruges af en anden app. Vælg en ny genvej under Indstillinger.`
+  },
+  shield: {
+    defaultLabel: 'Skjult af ScreenShield'
+  },
+  overlay: {
+    windowTitle: 'ScreenShield',
+    help: 'Træk for at tegne et skjold. Esc afslutter.',
+    helpHotkey: (hotkey: string) => `${hotkey} skifter redigering til og fra`,
+    freeLimit: 'Free-planen har ét skjold. Flyt det, du har, eller skift til Pro under Indstillinger.',
+    nativeFallback: 'Systemsløring er ikke tilgængelig her. Skjoldene vises som solide.',
+    removeShield: 'Fjern skjold',
+    resizeShield: 'Ændr størrelse'
+  },
+  settings: {
+    windowTitle: 'Indstillinger til ScreenShield',
+    heading: 'Indstillinger',
+    hotkey: {
+      title: 'Genvejstast',
+      description: 'Åbner og lukker redigering fra alle apps.',
+      change: 'Skift genvej',
+      recording: 'Tryk på den nye genvej …',
+      recordingHelp: 'Brug mindst Cmd, Ctrl eller Alt sammen med en tast. Esc annullerer.',
+      cancel: 'Annuller',
+      reset: 'Brug standard',
+      saved: 'Genvejen er gemt.',
+      invalid: 'Den kombination kan ikke bruges. Prøv en anden.',
+      conflict: 'Genvejen er optaget af en anden app. Den gamle genvej gælder stadig.',
+      notRegistered:
+        'Genvejen virker ikke lige nu, fordi en anden app bruger den. Vælg en ny, eller åbn redigering fra menulinjen.'
+    },
+    appearance: {
+      title: 'Skjoldets udseende',
+      preview: 'Eksempel',
+      styleLegend: 'Stil',
+      styles: {
+        solid: {
+          name: 'Solid',
+          description: 'Mat og helt dækkende. Anbefales til skærmdeling.'
+        },
+        native: {
+          name: 'Systemsløring',
+          description: 'Slører det bagved. Omrids og farver kan stadig anes.'
+        },
+        pattern: {
+          name: 'Mønster',
+          description: 'Helt dækkende med diagonale striber.'
+        }
+      },
+      nativeWarning:
+        'Systemsløring kan se anderledes ud eller mangle i Teams, Zoom og Google Meet. Brug Solid eller Mønster til fortroligt indhold.',
+      nativeUnsupported: {
+        'unsupported-platform': 'Systemsløring findes ikke på dette system. Skjoldene vises som solide.',
+        'windows-too-old': 'Systemsløring kræver Windows 11 22H2 eller nyere. Skjoldene vises som solide.',
+        'reduced-transparency':
+          'Gennemsigtighed er slået fra i systemets indstillinger. Skjoldene vises som solide.'
+      },
+      tintColor: 'Farve',
+      tintStrength: 'Toning',
+      tintNative: 'Farve og toning gælder kun Solid og Mønster.',
+      showLabel: 'Vis tekst på skjoldet',
+      customLabel: 'Egen tekst',
+      customLabelPro: 'Egen tekst kræver Pro.',
+      shareWarning:
+        'Del hele skærmen, når du bruger skjolde. Deler du kun ét vindue, kommer skjoldene ikke med, og modtagerne ser alt i vinduet.'
+    },
+    silent: {
+      title: 'Forstyr ikke',
+      toggle: 'Lydløs tilstand i ScreenShield',
+      description: 'Stopper ScreenShields egne notifikationer. Andre apps påvirkes ikke.',
+      osTitle: 'Systemets Forstyr ikke',
+      osStatus: {
+        ready: 'Forbundet. Kontakten kører også dine to genveje i appen Genveje.',
+        'needs-setup': 'Ikke sat op. Kontakten ændrer ikke macOS Fokus.',
+        unsupported: 'Kan ikke styres herfra. Slå det til i systemets egne indstillinger.'
+      },
+      setupMac: (on: string, off: string) =>
+        `Opret to genveje i appen Genveje, der slår Fokus til og fra. Kald dem “${on}” og “${off}”, og åbn så dette vindue igen.`,
+      openOs: 'Åbn systemindstillinger',
+      osFailed: 'Lydløs tilstand er ændret i ScreenShield, men systemets Fokus kunne ikke ændres.'
+    },
+    license: {
+      title: 'Licens',
+      free: 'Free: ét skjold med standardtekst.',
+      pro: 'Pro: ubegrænsede skjolde og egen tekst.',
+      devOverride: 'Udviklertilstand: Pro er slået til uden licens.',
+      keyLabel: 'Pro-licensnøgle',
+      activate: 'Aktivér',
+      activating: 'Aktiverer …',
+      deactivate: 'Fjern licens fra denne computer',
+      deactivating: 'Fjerner …',
+      activeKey: (key: string) => `Aktiv nøgle: ${key}`,
+      notConfigured: 'Licensaktivering er ikke sat op i denne version endnu.',
+      problems: {
+        expired: 'Licensen er udløbet. Forny den for at bruge Pro igen.',
+        invalid: 'Licensen er ikke længere gyldig på denne computer.',
+        'needs-online-check': 'Licensen skal bekræftes. Opret forbindelse til internettet, og genstart appen.'
+      },
+      errors: {
+        'not-configured': 'Licensaktivering er ikke sat op i denne version endnu.',
+        'empty-key': 'Indtast en licensnøgle.',
+        'invalid-key': 'Nøglen blev ikke genkendt. Tjek, at hele nøglen er med.',
+        'activation-limit': 'Nøglen er allerede brugt på det højeste antal computere. Fjern den fra en anden først.',
+        expired: 'Licensen er udløbet.',
+        'wrong-product': 'Nøglen hører til et andet produkt.',
+        network: 'Der var ingen kontakt til licensserveren. Tjek forbindelsen, og prøv igen.',
+        busy: 'Vent, til den igangværende licenshandling er færdig.'
+      }
+    },
+    version: (version: string) => `Version ${version}`
+  }
+}

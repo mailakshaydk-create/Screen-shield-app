@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest'
+import { acceleratorFromKey, formatAccelerator, isValidAccelerator } from '@shared/accelerator'
+import { clampRect, isRect, moveRect, rectFromPoints, resizeRect } from '@shared/geometry'
+import { defaultSettings, parseSettings } from '@shared/settings'
+
+const bounds = { width: 1000, height: 800 }
+const min = { width: 56, height: 40 }
+const key = (over: object) => ({
+  key: 'h',
+  code: 'KeyH',
+  metaKey: false,
+  ctrlKey: false,
+  altKey: false,
+  shiftKey: false,
+  ...over
+})
+
+describe('geometri', () => {
+  it('tegner i alle retninger', () => {
+    expect(rectFromPoints({ x: 90, y: 80 }, { x: 10, y: 20 })).toEqual({
+      x: 10,
+      y: 20,
+      width: 80,
+      height: 60
+    })
+  })
+  it('holder skjolde på skærmen og over mindstemålet', () => {
+    expect(clampRect({ x: 990, y: -5, width: 5, height: 5 }, bounds, min)).toEqual({
+      x: 944,
+      y: 0,
+      width: 56,
+      height: 40
+    })
+    expect(moveRect({ x: 0, y: 0, width: 100, height: 100 }, 5000, 5000, bounds)).toMatchObject({
+      x: 900,
+      y: 700
+    })
+  })
+  it('lader det modsatte hjørne ligge fast', () => {
+    const rect = { x: 100, y: 100, width: 200, height: 200 }
+    expect(resizeRect(rect, 'nw', 500, 500, bounds, min)).toEqual({
+      x: 244,
+      y: 260,
+      width: 56,
+      height: 40
+    })
+    expect(resizeRect(rect, 'se', 5000, 10, bounds, min)).toEqual({
+      x: 100,
+      y: 100,
+      width: 900,
+      height: 210
+    })
+  })
+  it('afviser ugyldige rektangler fra IPC', () => {
+    expect(isRect({ x: 0, y: 0, width: Number.NaN, height: 1 })).toBe(false)
+    expect(isRect(null)).toBe(false)
+  })
+})
+
+describe('genvejstaster', () => {
+  it('oversætter tastetryk', () => {
+    expect(acceleratorFromKey(key({ metaKey: true, shiftKey: true, key: 'H' }), 'macos')).toBe(
+      'Command+Shift+H'
+    )
+    expect(acceleratorFromKey(key({ altKey: true, key: '˙' }), 'macos')).toBe('Alt+H')
+    expect(
+      acceleratorFromKey(key({ ctrlKey: true, shiftKey: true, key: '!', code: 'Digit1' }), 'windows')
+    ).toBe('Control+Shift+1')
+  })
+  it('afviser taster, der ville kapre almindelig skrivning', () => {
+    expect(acceleratorFromKey(key({}), 'macos')).toBeNull()
+    expect(acceleratorFromKey(key({ shiftKey: true }), 'macos')).toBeNull()
+    expect(acceleratorFromKey(key({ key: 'Shift', code: 'ShiftLeft', ctrlKey: true }), 'macos')).toBeNull()
+    expect(acceleratorFromKey(key({ metaKey: true }), 'windows')).toBeNull()
+    expect(isValidAccelerator('Shift+H')).toBe(false)
+    expect(isValidAccelerator('Command+Command+H')).toBe(false)
+  })
+  it('viser genvejen som på platformen', () => {
+    expect(formatAccelerator('Command+Shift+H', 'macos')).toBe('⇧⌘H')
+    expect(formatAccelerator('Control+Shift+H', 'windows')).toBe('Ctrl+Shift+H')
+  })
+})
+
+describe('indstillinger', () => {
+  const defaults = defaultSettings('Command+Shift+H')
+  it('bruger standard for manglende og ugyldige felter', () => {
+    expect(parseSettings(undefined, defaults)).toEqual(defaults)
+    expect(
+      parseSettings(
+        { hotkey: 'x', silentMode: true, appearance: { style: 'glass', tintStrength: 900 } },
+        defaults
+      )
+    ).toEqual({
+      ...defaults,
+      silentMode: true,
+      appearance: { ...defaults.appearance, tintStrength: 100 }
+    })
+  })
+})

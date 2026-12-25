@@ -1,0 +1,107 @@
+export interface Rect {
+  x: number
+  y: number
+  width: number
+  height: number
+}
+
+export interface Size {
+  width: number
+  height: number
+}
+
+export interface Shield extends Rect {
+  id: string
+}
+
+export type ShieldStyle = 'solid' | 'native' | 'pattern'
+
+export interface Appearance {
+  style: ShieldStyle
+  /** Hex-farve, #rrggbb. */
+  tintColor: string
+  /** 0-100. Styrer kun farven, aldrig dækningen: solid og mønster er altid 100 % dækkende. */
+  tintStrength: number
+  showLabel: boolean
+  /** Bruges kun i Pro. Tom streng = standardteksten. */
+  customLabel: string
+}
+
+export interface Settings {
+  hotkey: string
+  appearance: Appearance
+  silentMode: boolean
+}
+
+export type PlatformId = 'macos' | 'windows' | 'other'
+
+export type NativeBlurSupport =
+  | { supported: true }
+  | { supported: false; reason: 'unsupported-platform' | 'windows-too-old' | 'reduced-transparency' }
+
+/**
+ * ready: OS-hooken er sat op og kan kaldes.
+ * needs-setup: platformen kan understøttes, men brugeren mangler opsætning.
+ * unsupported: der findes ingen officiel API til formålet.
+ */
+export type OsFocusStatus = 'ready' | 'needs-setup' | 'unsupported'
+export type OsFocusResult = 'applied' | 'not-applied' | 'failed'
+
+export interface HotkeyStatus {
+  accelerator: string
+  registered: boolean
+}
+
+export type HotkeyChangeResult = 'ok' | 'invalid' | 'conflict'
+
+export type Plan = 'free' | 'pro'
+
+export interface LicenseView {
+  plan: Plan
+  /** Maskeret nøgle. Den fulde nøgle forlader aldrig main-processen. */
+  maskedKey: string | null
+  /** Butikkens ID'er er bygget ind, så nøgler kan aktiveres. */
+  configured: boolean
+  devOverride: boolean
+  problem: 'expired' | 'invalid' | 'needs-online-check' | null
+}
+
+export type LicenseError =
+  | 'not-configured'
+  | 'empty-key'
+  | 'invalid-key'
+  | 'activation-limit'
+  | 'expired'
+  | 'wrong-product'
+  | 'network'
+  | 'busy'
+
+export type LicenseActionResult = { ok: true } | { ok: false; error: LicenseError }
+
+export interface OverlayState {
+  editing: boolean
+  visible: boolean
+  shields: Shield[]
+  /** Den stil, der faktisk vises, efter eventuel fallback. */
+  effectiveStyle: ShieldStyle
+  nativeFallback: boolean
+  tintColor: string
+  tintStrength: number
+  label: string | null
+  plan: Plan
+  canAddShield: boolean
+  hotkeyLabel: string
+}
+
+export interface SettingsSnapshot {
+  settings: Settings
+  hotkey: HotkeyStatus
+  hotkeyLabel: string
+  license: LicenseView
+  platform: PlatformId
+  nativeBlur: NativeBlurSupport
+  osFocus: OsFocusStatus
+  version: string
+}
+
+export type CreateShieldResult = 'ok' | 'limit' | 'invalid'

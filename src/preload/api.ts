@@ -1,0 +1,26 @@
+import type { EventChannel, EventMap, InvokeChannel, InvokeMap } from '@shared/ipc'
+
+type Call<C extends InvokeChannel> = (...args: InvokeMap[C]['args']) => Promise<InvokeMap[C]['result']>
+type Subscribe<C extends EventChannel> = (listener: (payload: EventMap[C]) => void) => () => void
+
+export interface ScreenShieldApi {
+  overlay: {
+    getState: Call<'overlay:get-state'>
+    createShield: Call<'overlay:create-shield'>
+    updateShield: Call<'overlay:update-shield'>
+    removeShield: Call<'overlay:remove-shield'>
+    exitEdit: Call<'overlay:exit-edit'>
+    onState: Subscribe<'overlay:state'>
+  }
+  settings: {
+    getSnapshot: Call<'settings:get-snapshot'>
+    setAppearance: Call<'settings:set-appearance'>
+    setHotkey: Call<'settings:set-hotkey'>
+    captureHotkey: Call<'settings:capture-hotkey'>
+    setSilentMode: Call<'settings:set-silent-mode'>
+    openOsFocus: Call<'settings:open-os-focus'>
+    activateLicense: Call<'settings:activate-license'>
+    deactivateLicense: Call<'settings:deactivate-license'>
+    onSnapshot: Subscribe<'settings:snapshot'>
+  }
+}

@@ -1,0 +1,36 @@
+import type {
+  Appearance,
+  CreateShieldResult,
+  HotkeyChangeResult,
+  LicenseActionResult,
+  OsFocusResult,
+  OverlayState,
+  Rect,
+  SettingsSnapshot
+} from './types'
+
+/** Alle kald fra renderer til main: argumenter og returtype. Main og preload typetjekkes mod dette. */
+export interface InvokeMap {
+  'overlay:get-state': { args: []; result: OverlayState }
+  'overlay:create-shield': { args: [rect: Rect]; result: CreateShieldResult }
+  'overlay:update-shield': { args: [id: string, rect: Rect]; result: void }
+  'overlay:remove-shield': { args: [id: string]; result: void }
+  'overlay:exit-edit': { args: []; result: void }
+  'settings:get-snapshot': { args: []; result: SettingsSnapshot }
+  'settings:set-appearance': { args: [patch: Partial<Appearance>]; result: void }
+  'settings:set-hotkey': { args: [accelerator: string]; result: HotkeyChangeResult }
+  'settings:capture-hotkey': { args: [active: boolean]; result: void }
+  'settings:set-silent-mode': { args: [enabled: boolean]; result: OsFocusResult }
+  'settings:open-os-focus': { args: []; result: void }
+  'settings:activate-license': { args: [key: string]; result: LicenseActionResult }
+  'settings:deactivate-license': { args: []; result: LicenseActionResult }
+}
+
+/** Beskeder fra main til renderer. */
+export interface EventMap {
+  'overlay:state': OverlayState
+  'settings:snapshot': SettingsSnapshot
+}
+
+export type InvokeChannel = keyof InvokeMap
+export type EventChannel = keyof EventMap

@@ -1,0 +1,66 @@
+import { BrowserWindow } from 'electron'
+import type { Rect } from '@shared/types'
+import type { PlatformAdapter } from '../platform'
+
+export interface BlurTarget {
+  id: string
+  /** Skærmkoordinater i DIP. */
+  bounds: Rect
+}
+
+/**
+ * Vibrancy og acrylic gælder altid et helt vindue. Hvert skjold får derfor sit eget lille
+ * vindue under overlayet. Lå materialet på overlayet, ville hele skærmen blive sløret.
+ */
+export class BlurManager {
+  private readonly windows = new Map<string, BrowserWindow>()
+
+  constructor(private readonly platform: PlatformAdapter) {}
+
+  /** Returnerer true, hvis der er kommet nye vinduer, så overlayet skal øverst igen. */
+  sync(targets: BlurTarget[]): boolean {
+    const wanted = new Set(targets.map((t) => t.id))
+    for (const [id, win] of this.windows) {
+      if (wanted.has(id)) continue
+      this.windows.delete(id)
+      win.destroy()
+    }
+    let created = false
+    for (const { id, bounds } of targets) {
+      const existing = this.windows.get(id)
+      if (existing) {
+        existing.setBounds(bounds)
+        continue
+      }
+      this.windows.set(id, this.createWindow(bounds))
+      created = true
+    }
+    return created
+  }
+
+  private createWindow(bounds: Rect): BrowserWindow {
+    const win = new BrowserWindow({
+      ...bounds,
+      show: false,
+      frame: false,
+      hasShadow: false,
+      roundedCorners: false,
+      resizable: false,
+      movable: false,
+      minimizable: false,
+      maximizable: false,
+      fullscreenable: false,
+      focusable: false,
+      skipTaskbar: true,
+      alwaysOnTop: true,
+      ...this.platform.blurOptions(),
+      webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true }
+    })
+    win.setBounds(bounds)
+    win.setIgnoreMouseEvents(true)
+    win.loadURL('about:blank').catch(() => undefined)
+    win.showInactive()
+    this.platform.pinOnTop(win, 'blur')
+    return win
+  }
+}
