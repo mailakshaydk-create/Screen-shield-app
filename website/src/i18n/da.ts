@@ -2,9 +2,25 @@ import type { Texts } from './en'
 
 export const da: Texts = {
   meta: {
-    title: 'ScreenShield – Skjul det private, når du deler skærm',
-    description:
-      'Dæk private beskeder, netbank og følsomme tal, mens du deler skærm i Teams, Zoom og Google Meet. Til macOS og Windows.'
+    home: {
+      title: 'ScreenShield – Skjul det private, når du deler skærm',
+      description:
+        'Dæk private beskeder, netbank og følsomme tal, mens du deler skærm i Teams, Zoom og Google Meet. Til macOS og Windows.'
+    },
+    privacy: {
+      title: 'Privatlivspolitik – ScreenShield',
+      description:
+        'ScreenShield optager ikke din skærm og sender ikke indholdet nogen steder. Se, hvad der gemmes lokalt, og hvordan licenstjek fungerer.'
+    },
+    terms: {
+      title: 'Vilkår og betingelser – ScreenShield',
+      description: 'Vilkår for ScreenShield Free og Pro: planer, enheder, tilladt brug, og hvorfor du skal dele hele skærmen.'
+    },
+    refunds: {
+      title: 'Refusionspolitik – ScreenShield',
+      description: 'Sådan får du alle pengene tilbage for ScreenShield Pro, og sådan opsiger du et abonnement via Polar.sh.'
+    },
+    imageAlt: 'ScreenShield. Del din skærm. Skjul det private.'
   },
   nav: {
     skip: 'Gå til indholdet',
@@ -184,6 +200,18 @@ export const da: Texts = {
           `Polar.sh sælger licensen, håndterer betalingen, beregner eventuel moms og sender din kvittering. Er ScreenShield ikke noget for dig, så kontakt support senest ${days} dage efter købet og få alle pengene tilbage.`
       }
     }
+  },
+  legal: {
+    back: 'Tilbage til forsiden',
+    updated: 'Senest opdateret:',
+    contact: 'Kontakt',
+    company: 'Virksomhed',
+    address: 'Adresse',
+    cvr: 'CVR-nummer',
+    email: 'Support',
+    draftTitle: 'Kladde: ikke klar til lancering',
+    draftBody:
+      'Udfyld alle REPLACE_ME-felter i src/config.ts, og læs hele teksten igennem før lancering. Få den tjekket af en jurist, hvis du er i tvivl. Noten forsvinder, når alle felter er udfyldt.'
   },
   footer: {
     tagline: 'Privatlivsskjolde til skærmdeling på macOS og Windows.',

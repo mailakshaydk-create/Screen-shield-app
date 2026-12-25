@@ -3,6 +3,7 @@ import { Container } from '../components/container'
 import { Icon } from '../components/icons'
 import { Logo } from '../components/logo'
 import { LOCALES, useLanguage } from '../i18n'
+import { Link } from '../router'
 
 const LANGUAGE_NAMES = { en: 'English', da: 'Dansk' } as const
 const SECTIONS = ['features', 'pricing', 'faq'] as const
@@ -45,18 +46,18 @@ export function Topbar() {
         {t.nav.skip}
       </a>
       <Container className="flex h-16 max-w-7xl items-center gap-3 md:gap-5">
-        <a href="#top" aria-label={t.nav.home} className="mr-auto flex rounded-md">
+        <Link href="/#top" aria-label={t.nav.home} className="mr-auto flex rounded-md">
           <Logo />
-        </a>
+        </Link>
         <nav aria-label={t.nav.main} className="hidden gap-1 text-sm font-medium md:flex">
           {SECTIONS.map((id) => (
-            <a
+            <Link
               key={id}
-              href={`#${id}`}
+              href={`/#${id}`}
               className="rounded-lg px-3 py-2 transition-colors hover:bg-white/6 hover:text-head"
             >
               {t.nav[id]}
-            </a>
+            </Link>
           ))}
         </nav>
         <div
@@ -78,9 +79,9 @@ export function Topbar() {
             </button>
           ))}
         </div>
-        <a href="#download" className="btn btn-primary rounded-[10px] px-4 py-2 text-sm max-sm:hidden">
+        <Link href="/#download" className="btn btn-primary rounded-[10px] px-4 py-2 text-sm max-sm:hidden">
           {t.nav.download}
-        </a>
+        </Link>
         <button
           type="button"
           aria-label={t.nav.menu}
@@ -95,14 +96,14 @@ export function Topbar() {
       <nav id="mobile-menu" aria-label={t.nav.main} hidden={!open} className="border-t border-line md:hidden">
         <Container className="flex flex-col py-3">
           {[...SECTIONS, 'download' as const].map((id) => (
-            <a
+            <Link
               key={id}
-              href={`#${id}`}
+              href={`/#${id}`}
               onClick={() => setOpen(false)}
               className="rounded-lg py-3 font-medium text-head"
             >
               {t.nav[id]}
-            </a>
+            </Link>
           ))}
         </Container>
       </nav>

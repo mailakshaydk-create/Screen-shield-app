@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 /** Stregikoner i ét fælles 24-gitter. */
 const paths = {
   check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
+  back: <path d="M19 12H5M11 6l-6 6 6 6" />,
   plus: <path d="M12 5v14M5 12h14" />,
   menu: <path d="M4 8h16M4 16h16" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,

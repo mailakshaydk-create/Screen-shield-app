@@ -1,8 +1,24 @@
 export const en = {
   meta: {
-    title: 'ScreenShield – Hide what is private when you share your screen',
-    description:
-      'Cover private messages, bank details and sensitive numbers while you share your screen in Teams, Zoom and Google Meet. For macOS and Windows.'
+    home: {
+      title: 'ScreenShield – Hide what is private when you share your screen',
+      description:
+        'Cover private messages, bank details and sensitive numbers while you share your screen in Teams, Zoom and Google Meet. For macOS and Windows.'
+    },
+    privacy: {
+      title: 'Privacy policy – ScreenShield',
+      description:
+        'ScreenShield doesn’t record your screen or send its content anywhere. See what is stored locally and how license checks work.'
+    },
+    terms: {
+      title: 'Terms of service – ScreenShield',
+      description: 'The terms for ScreenShield Free and Pro: plans, devices, acceptable use and why you must share your entire screen.'
+    },
+    refunds: {
+      title: 'Refund policy – ScreenShield',
+      description: 'How to get a full refund for ScreenShield Pro, and how to cancel a subscription through Polar.sh.'
+    },
+    imageAlt: 'ScreenShield. Share your screen. Hide what is private.'
   },
   nav: {
     skip: 'Skip to content',
@@ -182,6 +198,18 @@ export const en = {
           `Polar.sh sells the license, handles the payment, calculates any tax and sends your receipt. If ScreenShield isn’t right for you, contact support within ${days} days of purchase for a full refund.`
       }
     }
+  },
+  legal: {
+    back: 'Back to home',
+    updated: 'Last updated:',
+    contact: 'Contact',
+    company: 'Company',
+    address: 'Address',
+    cvr: 'Company reg. no. (CVR)',
+    email: 'Support',
+    draftTitle: 'Draft: not ready for launch',
+    draftBody:
+      'Fill in every REPLACE_ME field in src/config.ts and read the whole text before launch. Have it checked by a lawyer if you’re in doubt. This note disappears when all fields are filled in.'
   },
   footer: {
     tagline: 'Privacy shields for screen sharing on macOS and Windows.',

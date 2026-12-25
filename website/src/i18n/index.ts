@@ -1,5 +1,6 @@
 import { createContext, useContext, useLayoutEffect, useState } from 'react'
 import { da } from './da'
+import { pageUrl, type Page } from '../pages'
 import { en, type Texts } from './en'
 
 const locales = { en, da } satisfies Record<string, Texts>
@@ -24,14 +25,15 @@ interface Language {
   setLocale: (locale: Locale) => void
 }
 
-export function useLanguageState(): Language {
+export function useLanguageState(page: Page): Language {
   const [locale, setLocaleState] = useState(savedLocale)
   const t = locales[locale]
   useLayoutEffect(() => {
     document.documentElement.lang = locale
-    document.title = t.meta.title
-    document.querySelector('meta[name="description"]')?.setAttribute('content', t.meta.description)
-  }, [locale, t])
+    document.title = t.meta[page].title
+    document.querySelector('meta[name="description"]')?.setAttribute('content', t.meta[page].description)
+    document.querySelector('link[rel="canonical"]')?.setAttribute('href', pageUrl(page))
+  }, [locale, t, page])
   const setLocale = (next: Locale): void => {
     setLocaleState(next)
     try {

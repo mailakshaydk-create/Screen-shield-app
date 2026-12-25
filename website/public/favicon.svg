@@ -1,1 +1,2 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><rect width="32" height="32" rx="8" fill="#0d131d"/><path d="M16 5.5 25 9v6.6c0 5.4-3.7 9.3-9 11-5.3-1.7-9-5.6-9-11V9z" fill="#58c4ff"/><path d="M11.5 16h9" stroke="#04121e" stroke-width="2.6" stroke-linecap="round"/></svg>
+<!-- Samme mærke som i appens build/icon.svg. Kør npm run images efter en ændring. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" rx="3.5" fill="#121a28"/><path id="mark" fill="#58c4ff" fill-rule="evenodd" d="M8 1 14 3.3V7.8C14 11.4 11.5 13.8 8 15 4.5 13.8 2 11.4 2 7.8V3.3ZM6 5A1 1 0 0 0 6 7H10A1 1 0 0 0 10 5ZM7 9A1 1 0 0 0 7 11H9A1 1 0 0 0 9 9Z"/></svg>

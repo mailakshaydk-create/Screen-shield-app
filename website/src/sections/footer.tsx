@@ -2,15 +2,17 @@ import { Container } from '../components/container'
 import { Logo } from '../components/logo'
 import { config, hasPlaceholders, isPlaceholder } from '../config'
 import { useLanguage } from '../i18n'
+import { PATHS } from '../pages'
+import { Link } from '../router'
 
 export function Footer() {
   const { footer } = useLanguage().t
-  const links = [
-    { label: footer.support, href: `mailto:${config.supportEmail}` },
-    { label: footer.privacy, href: config.legal.privacy },
-    { label: footer.terms, href: config.legal.terms },
-    { label: footer.refunds, href: config.legal.refunds }
+  const legal = [
+    { label: footer.privacy, href: PATHS.privacy },
+    { label: footer.terms, href: PATHS.terms },
+    { label: footer.refunds, href: PATHS.refunds }
   ]
+  const look = 'rounded transition-colors hover:text-head'
   return (
     <footer className="border-t border-line py-14">
       <Container>
@@ -21,17 +23,22 @@ export function Footer() {
           </div>
           <nav aria-label={footer.links}>
             <ul className="flex flex-wrap gap-x-7 gap-y-3 text-sm md:flex-nowrap md:whitespace-nowrap font-medium">
-              {links.map(({ label, href }) => (
-                <li key={label}>
-                  {isPlaceholder(href) ? (
-                    <span title={footer.placeholderLink} className="text-faint">
-                      {label}
-                    </span>
-                  ) : (
-                    <a href={href} className="rounded transition-colors hover:text-head">
-                      {label}
-                    </a>
-                  )}
+              <li>
+                {isPlaceholder(config.supportEmail) ? (
+                  <span title={footer.placeholderLink} className="text-faint">
+                    {footer.support}
+                  </span>
+                ) : (
+                  <a href={`mailto:${config.supportEmail}`} className={look}>
+                    {footer.support}
+                  </a>
+                )}
+              </li>
+              {legal.map(({ label, href }) => (
+                <li key={href}>
+                  <Link href={href} className={look}>
+                    {label}
+                  </Link>
                 </li>
               ))}
             </ul>

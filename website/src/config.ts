@@ -7,6 +7,8 @@
 const PLACEHOLDER = 'REPLACE_ME'
 
 export const config = {
+  /** Sidens adresse uden skråstreg til sidst, fx https://screenshield.app. Bruges i delings-tags, robots.txt og sitemap.xml. */
+  siteUrl: 'https://REPLACE_ME',
   downloads: {
     /** Appens build laver én dmg til Apple Silicon (arm64) og én til Intel (x64). */
     macosAppleSilicon: 'https://REPLACE_ME/ScreenShield-mac-arm64.dmg',
@@ -24,10 +26,15 @@ export const config = {
   proDeviceLimit: 3,
   refundDays: 14,
   supportEmail: 'support@REPLACE_ME',
+  /** Her opsiger kunderne deres abonnement. Skift REPLACE_ME ud med organisationens navn i Polar-adressen. */
+  customerPortal: 'https://polar.sh/REPLACE_ME/portal',
+  /** Vises på de juridiske sider. */
   legal: {
-    privacy: 'https://REPLACE_ME/privacy',
-    terms: 'https://REPLACE_ME/terms',
-    refunds: 'https://REPLACE_ME/refunds'
+    companyName: 'REPLACE_ME',
+    address: 'REPLACE_ME',
+    cvr: 'REPLACE_ME',
+    /** Datoen, hvor du sidst har godkendt teksterne, som ÅÅÅÅ-MM-DD. */
+    lastUpdated: 'REPLACE_ME'
   }
 }
 
