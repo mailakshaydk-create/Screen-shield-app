@@ -1,4 +1,5 @@
 import { Container } from '../components/container'
+import { Icon } from '../components/icons'
 import { config } from '../config'
 import { useLanguage } from '../i18n'
 
@@ -16,18 +17,18 @@ export function Faq() {
   return (
     <section id="faq" className="py-20 lg:py-28">
       <Container className="max-w-4xl">
-        <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{faq.title}</h2>
-        <div className="mt-10 divide-y divide-line border-y border-line">
+        <h2 className="section-title text-center">{faq.title}</h2>
+        <div className="mt-12 space-y-3">
           {items.map(({ q, a }, index) => (
             // Nøglen er pladsen, så et åbent svar forbliver åbent ved sprogskift.
-            <details key={index} name="faq" className="group">
-              <summary className="flex cursor-pointer list-none items-center justify-between gap-6 py-5 text-lg font-semibold [&::-webkit-details-marker]:hidden">
+            <details key={index} name="faq" className="faq-item glass glass-hover group rounded-2xl">
+              <summary className="flex cursor-pointer list-none items-center justify-between gap-5 rounded-2xl px-5 py-4.5 font-medium tracking-[-0.01em] text-head sm:px-6 [&::-webkit-details-marker]:hidden">
                 {q}
-                <svg viewBox="0 0 16 16" className="size-4 shrink-0 text-teal group-open:rotate-180" aria-hidden="true">
-                  <path d="M2 5l6 6 6-6" fill="none" stroke="currentColor" strokeWidth="2.25" />
-                </svg>
+                <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-white/7 text-body transition-colors group-open:bg-accent/15 group-open:text-accent group-hover:text-accent">
+                  <Icon name="plus" className="size-4 duration-300 group-open:rotate-45 motion-safe:transition-transform" />
+                </span>
               </summary>
-              <p className="max-w-3xl pb-6 text-pretty text-muted">{a}</p>
+              <p className="max-w-3xl px-5 pb-5 leading-relaxed text-pretty sm:px-6">{a}</p>
             </details>
           ))}
         </div>

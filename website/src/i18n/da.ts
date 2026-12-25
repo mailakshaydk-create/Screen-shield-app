@@ -14,9 +14,11 @@ export const da: Texts = {
     pricing: 'Priser',
     faq: 'FAQ',
     language: 'Sprog',
+    menu: 'Menu',
     download: 'Download'
   },
   hero: {
+    pill: 'Privatlivsskjold til macOS og Windows',
     titleShare: 'Del din skærm.',
     titleHide: 'Skjul det private.',
     lead: 'Dæk private beskeder, netbank, lønsedler og følsomme tal, mens du præsenterer i Teams, Zoom og Google Meet.',
@@ -30,12 +32,19 @@ export const da: Texts = {
     toggle: 'ScreenShield',
     on: 'Til',
     off: 'Fra',
+    styleLegend: 'Skjoldstil',
+    styles: { frosted: 'Frosted', pattern: 'Mønstret maske', solid: 'Solid' },
+    styleHints: {
+      frosted: 'Sløring kan se anderledes ud i nogle møde-apps. Brug Mønstret maske eller Solid til fortroligt indhold.',
+      pattern: 'Diagonale striber, der dækker alt nedenunder.',
+      solid: 'En rolig, mat flade, der dækker alt nedenunder.'
+    },
     captionOn: 'Det her ser mødet, når skjoldene er slået til.',
     captionOff: 'Det her ser mødet uden skjolde.',
     describeOn:
-      'Illustration af en delt skærm. Skjolde dækker en privat besked, en saldo og en kolonne med lønninger.',
+      'Illustration af en delt skærm. Skjolde dækker private beskeder, en bankkonto og en kolonne med lønninger.',
     describeOff:
-      'Illustration af en delt skærm. En privat besked, en saldo og en kolonne med lønninger er synlige.',
+      'Illustration af en delt skærm. Private beskeder, en bankkonto og en kolonne med lønninger er synlige.',
     sharing: 'Du deler hele skærmen',
     shieldLabel: 'Skjult af ScreenShield',
     chatTitle: 'Beskeder',
@@ -43,9 +52,19 @@ export const da: Texts = {
     chatPublic: 'Er du klar til mødet kl. 10?',
     chatPrivate: 'Prøvesvarene er kommet. Kan du ringe i aften?',
     chatReply: 'Ja, jeg starter nu!',
+    chatStatus: 'Aktiv nu',
+    chatToday: 'I dag 09.52',
+    chatPrivateMore: 'Lægen siger, at det ikke kan vente til mandag.',
+    chatInput: 'Skriv en besked',
     bankTitle: 'Netbank',
     bankAccount: 'Lønkonto',
     bankBalance: '48.250,75 kr.',
+    bankAvailable: 'Til rådighed',
+    bankEntries: {
+      salary: { label: 'Månedsløn', amount: '+31.400,00 kr.' },
+      rent: { label: 'Husleje', amount: '−9.200,00 kr.' },
+      pharmacy: { label: 'Apotek', amount: '−248,50 kr.' }
+    },
     sheetTitle: 'Teamplan.xlsx',
     sheetName: 'Navn',
     sheetRole: 'Rolle',

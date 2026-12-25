@@ -1,27 +1,33 @@
 import { Container } from '../components/container'
+import { Icon, IconTile } from '../components/icons'
 import { useLanguage } from '../i18n'
 
 export function Privacy() {
   const { privacy } = useLanguage().t
   const { record, cloud, store } = privacy.promises
+  const promises = [
+    { ...record, icon: 'noRecord' },
+    { ...cloud, icon: 'noCloud' },
+    { ...store, icon: 'noStore' }
+  ] as const
   return (
-    <section className="bg-frost py-20 lg:py-24">
-      <Container className="grid gap-12 lg:grid-cols-[1fr_1.25fr] lg:gap-14">
-        <div>
-          <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{privacy.title}</h2>
-          <p className="mt-5 max-w-md text-lg text-pretty text-muted">{privacy.body}</p>
-        </div>
-        <div>
-          <ul className="divide-y divide-line border-y border-line">
-            {[record, cloud, store].map((promise) => (
-              <li key={promise.title} className="py-5">
-                <h3 className="text-xl font-bold">{promise.title}</h3>
-                <p className="mt-1 text-muted">{promise.body}</p>
-              </li>
-            ))}
-          </ul>
-          <p className="mt-5 text-sm text-pretty text-muted">{privacy.license}</p>
-        </div>
+    <section className="py-20 lg:py-28">
+      <Container>
+        <h2 className="section-title max-w-2xl">{privacy.title}</h2>
+        <p className="mt-5 max-w-xl text-lg leading-relaxed text-pretty">{privacy.body}</p>
+        <ul className="mt-12 grid gap-5 md:grid-cols-3">
+          {promises.map(({ icon, title, body }) => (
+            <li key={icon} className="glass glass-hover rounded-2xl p-6">
+              <IconTile name={icon} />
+              <h3 className="mt-6 text-lg font-semibold tracking-[-0.02em]">{title}</h3>
+              <p className="mt-2 text-[0.9375rem] leading-relaxed text-pretty">{body}</p>
+            </li>
+          ))}
+        </ul>
+        <p className="mt-6 flex max-w-3xl gap-3 text-sm leading-relaxed text-pretty">
+          <Icon name="key" className="mt-0.5 size-[1.125rem] text-faint" />
+          {privacy.license}
+        </p>
       </Container>
     </section>
   )

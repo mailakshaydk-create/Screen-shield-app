@@ -1,4 +1,5 @@
 import { Container } from '../components/container'
+import { Icon } from '../components/icons'
 import { config, isPlaceholder, yearlySavingPercent } from '../config'
 import { useLanguage } from '../i18n'
 
@@ -22,54 +23,50 @@ function Plan({ name, price, period, cta, href, features, badge, saving }: PlanP
   const amount = price.toLocaleString(locale, {
     minimumFractionDigits: Number.isInteger(price) ? 0 : 2
   })
-  const button = 'mt-8 block rounded-md px-4 py-3 text-center font-semibold'
+  const button = `btn w-full ${featured ? 'btn-primary' : 'btn-secondary'}`
   return (
+    // Kortene deler rækker via subgrid, så pris, fordele og knapper flugter på tværs.
     <li
-      className={`flex flex-col rounded-xl p-6 ${featured ? 'on-dark bg-deep text-white' : 'border border-line bg-white'}`}
+      className={`relative row-span-5 mb-6 grid grid-rows-subgrid gap-y-0 rounded-2xl p-6 pt-8 ${featured ? 'glass-featured max-sm:mt-4' : 'glass glass-hover'}`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-lg font-bold">{name}</h3>
+      <div>
         {badge && (
-          <span className="rounded bg-signal px-2 py-0.5 text-sm font-semibold text-ink">{badge}</span>
+          <p className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent px-3.5 py-1.5 text-xs leading-none font-semibold whitespace-nowrap text-on-accent shadow-[0_6px_20px_-6px_var(--color-accent)]">
+            {badge}
+          </p>
         )}
+        <h3 className="font-semibold tracking-[-0.01em]">{name}</h3>
       </div>
       <p className="mt-4">
-        <span className="text-4xl font-bold tracking-tight">{amount}</span>{' '}
-        <span className="font-semibold">USD</span>{' '}
-        <span className={`block ${featured ? 'text-white/85' : 'text-muted'}`}>{period}</span>
+        <span className="text-5xl font-semibold tracking-[-0.045em] text-head tabular-nums">{amount}</span>{' '}
+        <span className="text-sm font-semibold text-head">USD</span>{' '}
+        <span className="mt-1.5 block text-sm">{period}</span>
       </p>
-      {saving && <p className="mt-3 font-semibold text-signal">{saving}</p>}
-      <ul className="mt-6 flex-1 space-y-2.5">
+      <div>{saving && <p className="mt-3 text-sm font-medium text-pretty text-accent">{saving}</p>}</div>
+      <ul className="mt-6 space-y-3 border-t border-line pt-6 text-[0.9375rem]">
         {features.map((feature) => (
           <li key={feature} className="flex gap-2.5">
-            <svg
-              viewBox="0 0 16 16"
-              className={`mt-1 size-4 shrink-0 ${featured ? 'text-signal' : 'text-teal'}`}
-              aria-hidden="true"
-            >
-              <path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="currentColor" strokeWidth="2.25" />
-            </svg>
+            <Icon name="check" className="mt-[3px] size-4 stroke-[2.25] text-accent" />
             {feature}
           </li>
         ))}
       </ul>
-      {isPlaceholder(href) ? (
-        <button
-          type="button"
-          disabled
-          aria-label={`${name}: ${t.pricing.comingSoon}`}
-          className={`${button} border ${featured ? 'border-white/50' : 'border-line bg-canvas text-muted'}`}
-        >
-          {t.pricing.comingSoon}
-        </button>
-      ) : (
-        <a
-          href={href}
-          className={`${button} ${featured ? 'bg-signal text-ink hover:bg-signal-strong' : 'bg-teal text-white hover:bg-deep'}`}
-        >
-          {cta}
-        </a>
-      )}
+      <div className="mt-8 self-end">
+        {isPlaceholder(href) ? (
+          <button
+            type="button"
+            disabled
+            aria-label={`${name}: ${t.pricing.comingSoon}`}
+            className={`${button} cursor-not-allowed`}
+          >
+            {t.pricing.comingSoon}
+          </button>
+        ) : (
+          <a href={href} className={button}>
+            {cta}
+          </a>
+        )}
+      </div>
     </li>
   )
 }
@@ -79,10 +76,14 @@ export function Pricing() {
   const { free, monthly, yearly, lifetime } = pricing.plans
   const pro = monthly.features
   return (
-    <section id="pricing" className="py-20 lg:py-28">
-      <Container>
-        <h2 className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">{pricing.title}</h2>
-        <ul className="mt-12 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+    <section id="pricing" className="relative py-24 lg:py-32">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_45%_at_55%_50%,rgb(56_130_255/0.17),transparent)]"
+      />
+      <Container className="relative max-w-7xl">
+        <h2 className="section-title mx-auto max-w-2xl text-center">{pricing.title}</h2>
+        <ul className="mt-16 grid gap-x-5 sm:grid-cols-2 xl:grid-cols-4">
           <Plan {...free} price={prices.free} href="#download" features={Object.values(free.features)} />
           <Plan
             {...monthly}
@@ -105,9 +106,9 @@ export function Pricing() {
             features={Object.values(lifetime.features)}
           />
         </ul>
-        <div className="mt-8 space-y-1 text-muted">
+        <div className="mt-4 space-y-1.5 text-center text-sm text-pretty">
           <p>{pricing.note(config.refundDays)}</p>
-          {notLive && <p>{pricing.notLive}</p>}
+          {notLive && <p className="text-faint">{pricing.notLive}</p>}
         </div>
       </Container>
     </section>

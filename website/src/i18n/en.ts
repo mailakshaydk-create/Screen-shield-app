@@ -12,9 +12,11 @@ export const en = {
     pricing: 'Pricing',
     faq: 'FAQ',
     language: 'Language',
+    menu: 'Menu',
     download: 'Download'
   },
   hero: {
+    pill: 'Privacy shield for macOS and Windows',
     titleShare: 'Share your screen.',
     titleHide: 'Hide what is private.',
     lead: 'Cover private messages, online banking, payslips and sensitive numbers while you present in Teams, Zoom and Google Meet.',
@@ -28,12 +30,19 @@ export const en = {
     toggle: 'ScreenShield',
     on: 'On',
     off: 'Off',
+    styleLegend: 'Shield style',
+    styles: { frosted: 'Frosted', pattern: 'Patterned mask', solid: 'Solid' },
+    styleHints: {
+      frosted: 'Blur can look different in some meeting apps. For confidential content, use Patterned mask or Solid.',
+      pattern: 'Diagonal stripes that cover everything underneath.',
+      solid: 'A calm, matte surface that covers everything underneath.'
+    },
     captionOn: 'This is what your meeting sees with shields on.',
     captionOff: 'This is what your meeting sees without shields.',
     describeOn:
-      'Illustration of a shared screen. Shields cover a private message, an account balance and a column of salaries.',
+      'Illustration of a shared screen. Shields cover private messages, a bank account and a column of salaries.',
     describeOff:
-      'Illustration of a shared screen. A private message, an account balance and a column of salaries are visible.',
+      'Illustration of a shared screen. Private messages, a bank account and a column of salaries are visible.',
     sharing: 'You’re sharing your entire screen',
     shieldLabel: 'Hidden by ScreenShield',
     chatTitle: 'Messages',
@@ -41,9 +50,19 @@ export const en = {
     chatPublic: 'Are you ready for the 10:00 meeting?',
     chatPrivate: 'The test results are back. Can you call me tonight?',
     chatReply: 'Yes, starting now!',
+    chatStatus: 'Active now',
+    chatToday: 'Today 09:52',
+    chatPrivateMore: 'The doctor said it can’t wait until Monday.',
+    chatInput: 'Write a message',
     bankTitle: 'Online banking',
     bankAccount: 'Salary account',
     bankBalance: '$12,480.55',
+    bankAvailable: 'Available balance',
+    bankEntries: {
+      salary: { label: 'Monthly salary', amount: '+$5,240.00' },
+      rent: { label: 'Rent', amount: '−$1,850.00' },
+      pharmacy: { label: 'Pharmacy', amount: '−$64.20' }
+    },
     sheetTitle: 'Team plan.xlsx',
     sheetName: 'Name',
     sheetRole: 'Role',

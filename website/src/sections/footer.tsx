@@ -12,23 +12,23 @@ export function Footer() {
     { label: footer.refunds, href: config.legal.refunds }
   ]
   return (
-    <footer className="on-dark bg-deep py-12 text-white">
+    <footer className="border-t border-line py-14">
       <Container>
         <div className="flex flex-col justify-between gap-8 md:flex-row">
           <div>
             <Logo />
-            <p className="mt-3 text-white/80">{footer.tagline}</p>
+            <p className="mt-3 text-sm">{footer.tagline}</p>
           </div>
           <nav aria-label={footer.links}>
-            <ul className="flex flex-wrap gap-x-7 gap-y-3">
+            <ul className="flex flex-wrap gap-x-7 gap-y-3 text-sm md:flex-nowrap md:whitespace-nowrap font-medium">
               {links.map(({ label, href }) => (
                 <li key={label}>
                   {isPlaceholder(href) ? (
-                    <span title={footer.placeholderLink} className="text-white/80">
+                    <span title={footer.placeholderLink} className="text-faint">
                       {label}
                     </span>
                   ) : (
-                    <a href={href} className="rounded underline-offset-4 hover:underline">
+                    <a href={href} className="rounded transition-colors hover:text-head">
                       {label}
                     </a>
                   )}
@@ -37,8 +37,8 @@ export function Footer() {
             </ul>
           </nav>
         </div>
-        <p className="mt-10 text-sm text-white/75">© 2026 ScreenShield</p>
-        {hasPlaceholders && <p className="mt-1 text-sm text-white/75">{footer.draft}</p>}
+        <p className="mt-12 text-[13px] text-faint">© 2026 ScreenShield</p>
+        {hasPlaceholders && <p className="mt-1.5 text-[13px] text-faint">{footer.draft}</p>}
       </Container>
     </footer>
   )
