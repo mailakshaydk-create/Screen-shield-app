@@ -186,6 +186,17 @@ vi.mock('electron', () => {
   }
 })
 
+/** Selve biblioteket og platformsvalget testes i updates.test.ts. */
+const updates = vi.hoisted(() => ({
+  availability: 'unsupported' as 'ready' | 'unsupported',
+  check: vi.fn<() => Promise<string | null>>(),
+  download: vi.fn<() => Promise<void>>(),
+  install: vi.fn<() => void>()
+}))
+vi.mock('../src/main/updates/create-update-source', () => ({
+  createUpdateSource: () => ({ availability: updates.availability, load: async () => updates })
+}))
+
 const HOTKEY = 'Control+Shift+H'
 const MAIN = { id: 1, bounds: { x: 0, y: 0, width: 1000, height: 800 } }
 const EXTERNAL = { id: 2, bounds: { x: 1000, y: 0, width: 1920, height: 1080 } }
@@ -279,6 +290,10 @@ beforeEach(() => {
     displays: [MAIN],
     windows: []
   })
+  updates.availability = 'unsupported'
+  updates.check.mockReset().mockResolvedValue('1.1.0')
+  updates.download.mockReset().mockResolvedValue()
+  updates.install.mockReset()
   writeSettings({})
 })
 afterEach(() => {
@@ -785,6 +800,67 @@ describe('guiden ved første start', () => {
     await expect(invoke(win, 'settings:get-snapshot')).rejects.toThrow('Afvist')
     await expect(invoke(win, 'overlay:get-state')).rejects.toThrow('Afvist')
     await expect(invoke(overlayOn(MAIN), 'onboarding:finish')).rejects.toThrow('Afvist')
+  })
+})
+
+describe('opdateringer', () => {
+  const da = textsFor('da').tray
+  const en = textsFor('en').tray
+  const label = () => state.menu[0]?.label
+
+  it('tjekker kun ved opstart, når brugeren har slået det til', async () => {
+    updates.availability = 'ready'
+    await start()
+    expect(updates.check).not.toHaveBeenCalled()
+    const win = await openSettings()
+    await invoke(win, 'settings:set-auto-check-updates', 'ja')
+    expect((await invoke<SettingsSnapshot>(win, 'settings:get-snapshot')).settings.autoCheckUpdates).toBe(false)
+    await invoke(win, 'settings:set-auto-check-updates', true)
+    expect(readFileSync(join(state.userData, 'settings.json'), 'utf8')).toContain('"autoCheckUpdates": true')
+  })
+  it('viser en ny version i menuen på det valgte sprog og henter intet selv', async () => {
+    updates.availability = 'ready'
+    writeSettings({ autoCheckUpdates: true })
+    await start()
+    expect(updates.check).toHaveBeenCalledTimes(1)
+    expect(label()).toBe(en.updateAvailable('1.1.0'))
+    const win = await openSettings()
+    await invoke(win, 'settings:set-language', 'da')
+    expect(label()).toBe(da.updateAvailable('1.1.0'))
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+    expect(updates.download).not.toHaveBeenCalled()
+    expect(state.notifications).toEqual([])
+  })
+  it('genstarter aldrig fra menuen, kun fra indstillingerne, og gemmer først', async () => {
+    updates.availability = 'ready'
+    await start()
+    press(HOTKEY)
+    await invoke(overlayOn(MAIN), 'overlay:create-shield', rect)
+    const win = await openSettings()
+    await invoke(win, 'settings:install-update')
+    await invoke(win, 'settings:check-for-updates')
+    await invoke(win, 'settings:download-update')
+    expect(label()).toBe(en.updateReady('1.1.0'))
+    state.menu[0]?.click?.()
+    await vi.advanceTimersByTimeAsync(24 * 60 * 60 * 1000)
+    state.app.emit('second-instance')
+    expect(updates.install).not.toHaveBeenCalled()
+    expect((await overlayState(overlayOn(MAIN))).shields).toHaveLength(1)
+
+    await invoke(win, 'settings:set-appearance', { tintStrength: 61 })
+    updates.install.mockImplementation(() => {
+      expect(readFileSync(join(state.userData, 'settings.json'), 'utf8')).toContain('"tintStrength": 61')
+    })
+    await expect(invoke(overlayOn(MAIN), 'settings:install-update')).rejects.toThrow('Afvist')
+    await invoke(win, 'settings:install-update')
+    expect(updates.install).toHaveBeenCalledTimes(1)
+  })
+  it('er slået fra, når appen ikke kan opdateres', async () => {
+    writeSettings({ autoCheckUpdates: true })
+    await start()
+    await invoke(await openSettings(), 'settings:check-for-updates')
+    expect(updates.check).not.toHaveBeenCalled()
+    expect(label()).toBe(en.edit)
   })
 })
 

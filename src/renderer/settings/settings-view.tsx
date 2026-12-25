@@ -10,6 +10,7 @@ import { LicenseSection } from './license-section'
 import { ProfilesSection } from './profiles-section'
 import { SilentSection } from './silent-section'
 import { StartupSection } from './startup-section'
+import { UpdatesSection } from './updates-section'
 
 export interface SettingsProps {
   snapshot: SettingsSnapshot
@@ -30,6 +31,7 @@ export function SettingsView(props: SettingsProps) {
       <ProfilesSection {...props} />
       <SilentSection {...props} />
       <StartupSection {...props} />
+      <UpdatesSection {...props} />
       <LicenseSection {...props} />
       <DiagnosticsSection {...props} />
       <p className="text-muted">{text.version(props.snapshot.version)}</p>

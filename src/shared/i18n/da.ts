@@ -7,6 +7,8 @@ export const da = {
     clear: 'Ryd alle skjolde',
     profiles: 'Profiler',
     noProfiles: 'Ingen gemte profiler',
+    updateAvailable: (version: string) => `Version ${version} er klar til at blive hentet …`,
+    updateReady: (version: string) => `Version ${version} er klar til installation …`,
     manageProfiles: 'Administrer profiler …',
     profilesPro: 'Kræver Pro. Læs mere …',
     settings: 'Indstillinger',
@@ -198,6 +200,29 @@ export const da = {
       needsApproval:
         'macOS venter på din godkendelse. Slå ScreenShield til under Systemindstillinger, Generelt, Log ind-emner.',
       failed: 'Indstillingen kunne ikke ændres. Prøv i systemets egne indstillinger.'
+    },
+    updates: {
+      title: 'Opdateringer',
+      auto: 'Tjek for opdateringer ved opstart',
+      autoDescription: 'Appen fortæller kun, at der er en ny version. Den henter og installerer intet af sig selv.',
+      check: 'Tjek for opdateringer',
+      checking: 'Tjekker …',
+      download: 'Hent opdatering',
+      install: 'Installer og genstart',
+      confirmInstall: 'Genstart nu',
+      later: 'Senere',
+      restartWarning: 'Alle skjolde forsvinder, når appen genstarter. Stop skærmdelingen først.',
+      upToDate: 'Du har den nyeste version.',
+      available: (version: string) => `Version ${version} er klar til at blive hentet.`,
+      downloading: (version: string, percent: number) => `Henter version ${version}: ${percent} %`,
+      ready: (version: string) => `Version ${version} er hentet. Installer den, når du ikke deler skærm.`,
+      installing: (version: string) => `Installerer version ${version}. Appen genstarter om lidt.`,
+      unsupported: 'Opdateringer virker kun i den installerede app på macOS og Windows.',
+      notConfigured: 'Opdateringer er ikke sat op i denne version endnu.',
+      errors: {
+        network: 'Der er ingen forbindelse til opdateringsserveren. Tjek internettet, og prøv igen.',
+        failed: 'Opdateringen lykkedes ikke. Prøv igen, eller hent den nyeste version manuelt.'
+      }
     },
     license: {
       title: 'Licens',

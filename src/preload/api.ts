@@ -24,6 +24,10 @@ export interface ScreenShieldApi {
     captureHotkey: Call<'settings:capture-hotkey'>
     setSilentMode: Call<'settings:set-silent-mode'>
     setLoginItem: Call<'settings:set-login-item'>
+    setAutoCheckUpdates: Call<'settings:set-auto-check-updates'>
+    checkForUpdates: Call<'settings:check-for-updates'>
+    downloadUpdate: Call<'settings:download-update'>
+    installUpdate: Call<'settings:install-update'>
     copyDiagnostics: Call<'settings:copy-diagnostics'>
     openLogs: Call<'settings:open-logs'>
     openOnboarding: Call<'settings:open-onboarding'>

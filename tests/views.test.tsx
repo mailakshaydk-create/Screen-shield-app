@@ -43,6 +43,7 @@ const snapshot: SettingsSnapshot = {
   loginItem: 'off',
   profiles: [],
   shieldCount: 0,
+  update: { state: 'idle' },
   version: '1.0.0'
 }
 const settings = (over: Partial<SettingsSnapshot> = {}): string =>
@@ -126,7 +127,7 @@ describe('guiden', () => {
 })
 
 describe('indstillinger', () => {
-  it('viser alle otte afsnit', () => {
+  it('viser alle ni afsnit', () => {
     const html = settings()
     for (const { title } of [
       t.settings.language,
@@ -135,6 +136,7 @@ describe('indstillinger', () => {
       t.settings.profiles,
       t.settings.silent,
       t.settings.startup,
+      t.settings.updates,
       t.settings.license,
       t.settings.diagnostics
     ]) {
@@ -194,6 +196,27 @@ describe('indstillinger', () => {
     }
     expect(pro).not.toContain(text.proRequired)
     expect(settings({ license })).toContain(text.results['no-shields'])
+  })
+  it('viser den rigtige knap og besked for hver opdateringsstatus', () => {
+    const text = t.settings.updates
+    const buttons = [text.check, text.checking, text.download, text.install, text.confirmInstall]
+    const shown = (update: SettingsSnapshot['update']) => {
+      const html = settings({ update })
+      return { html, buttons: buttons.filter((label) => html.includes(`>${label}</button>`)) }
+    }
+    const version = '1.1.0'
+    expect(shown({ state: 'idle' }).buttons).toEqual([text.check])
+    expect(shown({ state: 'checking' }).buttons).toEqual([text.checking])
+    expect(shown({ state: 'up-to-date' }).html).toContain(text.upToDate)
+    expect(shown({ state: 'available', version }).buttons).toEqual([text.check, text.download])
+    expect(shown({ state: 'downloading', version, percent: 40 })).toMatchObject({ buttons: [] })
+    expect(shown({ state: 'downloading', version, percent: 40 }).html).toContain('40 %')
+    // Genstart kræver en bekræftelse mere, fordi skjoldene forsvinder.
+    expect(shown({ state: 'ready', version }).buttons).toEqual([text.install])
+    expect(shown({ state: 'installing', version })).toMatchObject({ buttons: [] })
+    expect(shown({ state: 'error', error: 'network' }).html).toContain(text.errors.network)
+    expect(shown({ state: 'unsupported' }).html).toContain(text.unsupported)
+    expect(shown({ state: 'not-configured' }).html).toContain(text.notConfigured)
   })
   it('viser Start ved login efter systemets status', () => {
     const text = t.settings.startup

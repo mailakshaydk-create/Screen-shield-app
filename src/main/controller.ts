@@ -33,7 +33,9 @@ import { Notifier } from './notifications'
 import { platform } from './platform'
 import { parseProfiles, placeProfile, ProfileStore } from './profile-store'
 import { ShieldStore } from './shield-store'
-import { AppTray } from './tray'
+import { AppTray, type TrayState } from './tray'
+import { createUpdateSource } from './updates/create-update-source'
+import { UpdateService } from './updates/update-service'
 import { BlurManager } from './windows/blur-manager'
 import { OverlayManager } from './windows/overlay-manager'
 import { ViewWindow } from './windows/view-window'
@@ -67,6 +69,7 @@ export class Controller {
     (id) => this.overlayState(id),
     () => this.setEditing(false)
   )
+  readonly updates = new UpdateService(createUpdateSource(platform.id), () => this.onUpdateChange())
   readonly settingsWindow: ViewWindow<'settings'>
   readonly onboardingWindow: ViewWindow<'onboarding'>
   private readonly tray: AppTray
@@ -147,6 +150,7 @@ export class Controller {
     this.refresh()
     if (!this.settings.hasCompletedOnboarding) this.openOnboarding()
 
+    if (this.settings.autoCheckUpdates) void this.updates.check({ automatic: true })
     void this.license.revalidate(true)
     this.licenseTimer = setInterval(() => {
       void this.license.revalidate()
@@ -374,6 +378,28 @@ export class Controller {
     return this.loginItem
   }
 
+  // Opdateringer
+
+  setAutoCheckUpdates(enabled: boolean): void {
+    this.saveSettings({ autoCheckUpdates: enabled })
+  }
+
+  installUpdate(): Promise<void> {
+    return this.updates.install(() => this.saveNow())
+  }
+
+  private onUpdateChange(): void {
+    // Under hentning kommer der op til 100 ændringer. Menuen skal ikke bygges om hver gang.
+    if (this.updates.status.state === 'downloading') this.settingsWindow.send(this.snapshot())
+    else this.refresh()
+  }
+
+  private get trayUpdate(): TrayState['update'] {
+    const { status } = this.updates
+    if (status.state !== 'available' && status.state !== 'ready') return null
+    return { version: status.version, downloaded: status.state === 'ready' }
+  }
+
   // Diagnostik
 
   /** Efter en uventet fejl: skriver ændringer, der ellers ville vente et øjeblik. */
@@ -458,6 +484,7 @@ export class Controller {
       loginItem: this.loginItem,
       profiles: this.profiles.views,
       shieldCount: this.shields.count(this.displayIds),
+      update: this.updates.status,
       version: app.getVersion()
     }
   }
@@ -535,7 +562,8 @@ export class Controller {
     this.tray.update(this.texts, {
       hasShields: this.shields.count(this.displayIds) > 0,
       hotkey: this.hotkey.status.registered ? this.hotkey.status.accelerator : null,
-      profiles: this.canUseProfiles ? this.profiles.views : null
+      profiles: this.canUseProfiles ? this.profiles.views : null,
+      update: this.trayUpdate
     })
     this.settingsWindow.send(this.snapshot())
     this.onboardingWindow.send(this.onboardingState())

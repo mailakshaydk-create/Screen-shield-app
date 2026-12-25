@@ -17,7 +17,8 @@ export function defaultSettings(hotkey: string): Settings {
       customLabel: ''
     },
     silentMode: false,
-    hasCompletedOnboarding: false
+    hasCompletedOnboarding: false,
+    autoCheckUpdates: false
   }
 }
 
@@ -53,6 +54,8 @@ export function parseSettings(input: unknown, fallback: Settings): Settings {
     hasCompletedOnboarding:
       typeof raw.hasCompletedOnboarding === 'boolean'
         ? raw.hasCompletedOnboarding
-        : fallback.hasCompletedOnboarding
+        : fallback.hasCompletedOnboarding,
+    autoCheckUpdates:
+      typeof raw.autoCheckUpdates === 'boolean' ? raw.autoCheckUpdates : fallback.autoCheckUpdates
   }
 }

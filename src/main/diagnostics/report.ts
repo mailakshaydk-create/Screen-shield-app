@@ -28,6 +28,7 @@ export function buildReport({ snapshot, packaged, displays }: ReportInput): stri
     `Displays: ${displays}`,
     `Language: ${locale} (${settings.language})`,
     `Plan: ${plan(license)}`,
+    `Updates: ${snapshot.update.state}`,
     `Shortcut active: ${hotkey.registered ? 'yes' : 'no'}`,
     '',
     `Latest log lines (${lines.length}):`,

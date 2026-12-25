@@ -46,6 +46,7 @@ src/main/        Tray, genvejstast, vinduer, IPC, indstillinger, licens
   controller.ts  Ejer appens tilstand og binder modulerne sammen
   platform/      OS-specifikke kald (macOS, Windows, øvrige)
   license/       Licensservice, udbyder (Polar.sh), offline-periode, udvikler-flag
+  updates/       Opdateringer med electron-updater
   windows/       Overlay pr. skærm, systemsløring, indstillingsvindue
 src/preload/     Typet bro (contextIsolation og sandbox, ingen nodeIntegration)
 src/renderer/    Visningerne overlay, indstillinger og guide
@@ -197,6 +198,10 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] Skift mellem to profiler under en skærmdeling, også med Systemsløring. Se hos modtageren, om indhold når at blive
       vist i selve skiftet
 - [ ] Undermenuen Profiler skifter sprog med det samme, og et navn med `&` vises rigtigt
+- [ ] Opdateringer uden opsætning: indstillingerne siger, at de ikke er sat op, og knappen er slået fra
+- [ ] Opdateringer med signerede builds: 1.0.0 finder 1.0.1, menuen viser den, og den hentes først efter et klik. Luk og
+      åbn appen: den er stadig 1.0.0. Hent igen og bekræft: 1.0.1 starter med indstillinger, profiler og licens
+- [ ] Slå internettet fra, og tjek for opdateringer: der kommer en forståelig fejl, og appen kører videre
 - [ ] `--dev-pro` giver ikke Pro i den pakkede app
 - [ ] Start ved login er slået fra fra start. Slå det til, log ud og ind: appen kører uden vindue. Slå det fra igen.
       Prøv også at ændre det i systemets egne indstillinger, og se, at kontakten følger med
@@ -268,6 +273,47 @@ færdige app. `npm run verify` stopper, hvis der ligger en token i buildet.
 **Udvikler-flag:** `npm run dev:pro` slår Pro til uden licens. Flaget fjernes helt fra produktions-builds, og
 `npm run verify` kontrollerer det. Sæt `ALLOW_DEV_PRO` til `false` i `src/main/license/dev-flags.ts` for også at
 fjerne det i udvikling.
+
+## Opdateringer
+
+Appen bruger `electron-updater`, men kun når den er pakket og kører på macOS eller Windows. I udvikling og på Linux
+indlæses biblioteket slet ikke. Koden ligger i `src/main/updates/`.
+
+Hvert skridt kræver et klik: tjek, hent og **Installer og genstart**, som også skal bekræftes, fordi en genstart
+fjerner alle skjolde. Menuen viser, når en ny version er klar, men åbner kun indstillingerne. *Tjek for opdateringer ved
+opstart* er slået fra som standard og henter aldrig noget selv. Status og fejl står i loggen.
+
+### Aktivér opdateringer
+
+Indtil trin 1 er gjort, viser appen "Opdateringer er ikke sat op", og den kontakter ingen server.
+
+1. Erstat begge `REPLACE_ME` under `publish` i `electron-builder.yml` med ejer og navn på et **offentligt** GitHub-repo.
+   Det kan være et særskilt repo kun til udgivelser, så kildekoden kan ligge privat. Læg aldrig en token i filen:
+   den kopieres ind i appen som `app-update.yml`.
+2. Sæt signering op, se [Codesigning](#codesigning). **macOS afviser opdateringer til en app uden gyldig signatur.**
+   Windows kan opdatere usignerede apps, men så kontrolleres kun filens checksum og ikke udgiveren. Udgiv derfor kun
+   signerede versioner. Skift ikke certifikat uden at teste det, for begge systemer sammenligner med den gamle udgiver.
+3. Hæv `version` i `package.json`, og byg med `npm run dist:mac:signed` på en Mac og `npm run dist:win` på Windows.
+4. Opret en GitHub Release med mærket `v<version>`, fx `v1.0.1`, og læg alle disse filer fra `release/` i den:
+
+   | System | Filer |
+   | --- | --- |
+   | macOS | `.dmg`, `.zip`, `.blockmap` og `latest-mac.yml` |
+   | Windows | `-setup.exe`, `.blockmap` og `latest.yml` |
+
+   Byg begge Mac-arkitekturer i samme kørsel, ellers mangler den ene i `latest-mac.yml`. Omdøb ikke filerne.
+5. Udgiv den. Kladder og forhåndsversioner bliver ikke tilbudt til brugerne.
+
+Bygge-kommandoerne bruger `--publish never`, så intet udgives ved et uheld. Vil du senere uploade automatisk, hører
+`GH_TOKEN` hjemme i terminalen eller som en GitHub Actions-hemmelighed, aldrig i projektet.
+
+### Test med signerede builds
+
+Brug et særskilt test-repo i trin 1. Installer en signeret 1.0.0, udgiv 1.0.1, og gå tjeklistens punkter om
+opdateringer igennem. På Mac skal appen ligge i Programmer og ikke køre fra dmg'en.
+
+**Før version 2.0:** Pro Lifetime gælder kun version 1.x. Beslut, hvordan de kunder skal advares eller blive på 1.x, før
+2.0 udgives samme sted. Ellers kan de opdatere sig ud af deres Pro-adgang.
 
 ## Codesigning
 

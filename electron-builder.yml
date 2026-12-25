@@ -12,7 +12,16 @@ files:
   - package.json
 
 asar: true
-publish: null
+
+# Her henter den installerede app opdateringer. Erstat begge REPLACE_ME, når udgivelsesstedet er valgt.
+# Indtil da viser appen, at opdateringer ikke er sat op, og kontakter ingen server.
+# Repoet skal være offentligt. Skriv ALDRIG en token her: filen kopieres ind i appen.
+# Bygge-kommandoerne bruger --publish never, så intet udgives ved et uheld. Se README.md, Opdateringer.
+publish:
+  provider: github
+  owner: REPLACE_ME
+  repo: REPLACE_ME
+  releaseType: draft
 
 mac:
   category: public.app-category.productivity
@@ -20,6 +29,9 @@ mac:
   icon: build/icon.png
   target:
     - target: dmg
+      arch: [arm64, x64]
+    # macOS kan kun opdatere appen fra en zip. Kunder henter stadig dmg'en.
+    - target: zip
       arch: [arm64, x64]
   artifactName: ${productName}-${version}-mac-${arch}.${ext}
   # Menulinje-app uden ikon i Dock.

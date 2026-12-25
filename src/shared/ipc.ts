@@ -31,6 +31,11 @@ export interface InvokeMap {
   'settings:capture-hotkey': { args: [active: boolean]; result: void }
   'settings:set-silent-mode': { args: [enabled: boolean]; result: OsFocusResult }
   'settings:set-login-item': { args: [enabled: boolean]; result: LoginItemStatus }
+  'settings:set-auto-check-updates': { args: [enabled: boolean]; result: void }
+  /** Status og fejl kommer i settings:snapshot. */
+  'settings:check-for-updates': { args: []; result: void }
+  'settings:download-update': { args: []; result: void }
+  'settings:install-update': { args: []; result: void }
   /** false: udklipsholderen eller mappen kunne ikke bruges. */
   'settings:copy-diagnostics': { args: []; result: boolean }
   'settings:open-logs': { args: []; result: boolean }

@@ -39,6 +39,8 @@ export interface Settings {
   silentMode: boolean
   /** false, indtil brugeren har afsluttet eller lukket guiden. Så længe åbner den ved opstart. */
   hasCompletedOnboarding: boolean
+  /** Slået fra som standard. Der hentes aldrig noget, før brugeren beder om det. */
+  autoCheckUpdates: boolean
 }
 
 export type PlatformId = 'macos' | 'windows' | 'other'
@@ -134,6 +136,16 @@ export interface OverlayState {
   hotkeyLabel: string
 }
 
+/**
+ * unsupported: udvikling eller et system uden opdateringer.
+ * not-configured: udgivelsesstedet er ikke udfyldt i electron-builder.yml.
+ */
+export type UpdateStatus =
+  | { state: 'unsupported' | 'not-configured' | 'idle' | 'checking' | 'up-to-date' }
+  | { state: 'available' | 'ready' | 'installing'; version: string }
+  | { state: 'downloading'; version: string; percent: number }
+  | { state: 'error'; error: 'network' | 'failed' }
+
 export interface OnboardingState {
   locale: Locale
   platform: PlatformId
@@ -157,6 +169,7 @@ export interface SettingsSnapshot {
   profiles: ProfileView[]
   /** Skjolde på de tilsluttede skærme. */
   shieldCount: number
+  update: UpdateStatus
   version: string
 }
 

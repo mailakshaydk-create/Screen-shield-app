@@ -17,6 +17,8 @@ export interface TrayState {
   hotkey: string | null
   /** null: planen giver ikke adgang til profiler. */
   profiles: ProfileView[] | null
+  /** En ny version, der kan hentes eller installeres. */
+  update: { version: string; downloaded: boolean } | null
 }
 
 export class AppTray {
@@ -41,6 +43,18 @@ export class AppTray {
     this.tray.setToolTip(t.tray.tooltip)
     this.tray.setContextMenu(
       Menu.buildFromTemplate([
+        // Åbner kun indstillingerne. Et klik i menuen må ikke genstarte appen og fjerne skjoldene.
+        ...(state.update
+          ? [
+              {
+                label: state.update.downloaded
+                  ? t.tray.updateReady(state.update.version)
+                  : t.tray.updateAvailable(state.update.version),
+                click: this.actions.settings
+              },
+              { type: 'separator' as const }
+            ]
+          : []),
         {
           label: t.tray.edit,
           click: this.actions.edit,

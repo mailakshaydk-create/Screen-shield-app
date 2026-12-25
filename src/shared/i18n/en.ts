@@ -9,6 +9,8 @@ export const en: Texts = {
     clear: 'Clear all shields',
     profiles: 'Profiles',
     noProfiles: 'No saved profiles',
+    updateAvailable: (version) => `Version ${version} is ready to download…`,
+    updateReady: (version) => `Version ${version} is ready to install…`,
     manageProfiles: 'Manage profiles…',
     profilesPro: 'Requires Pro. Learn more…',
     settings: 'Settings',
@@ -200,6 +202,29 @@ export const en: Texts = {
       needsApproval:
         'macOS is waiting for your approval. Turn on ScreenShield in System Settings, General, Login Items.',
       failed: 'The setting couldn’t be changed. Try your system’s own settings.'
+    },
+    updates: {
+      title: 'Updates',
+      auto: 'Check for updates at startup',
+      autoDescription: 'The app only tells you that a new version is out. It never downloads or installs anything by itself.',
+      check: 'Check for updates',
+      checking: 'Checking…',
+      download: 'Download update',
+      install: 'Install and restart',
+      confirmInstall: 'Restart now',
+      later: 'Later',
+      restartWarning: 'All shields disappear when the app restarts. Stop sharing your screen first.',
+      upToDate: 'You have the latest version.',
+      available: (version) => `Version ${version} is ready to download.`,
+      downloading: (version, percent) => `Downloading version ${version}: ${percent}%`,
+      ready: (version) => `Version ${version} has been downloaded. Install it when you’re not sharing your screen.`,
+      installing: (version) => `Installing version ${version}. The app will restart shortly.`,
+      unsupported: 'Updates only work in the installed app on macOS and Windows.',
+      notConfigured: 'Updates aren’t set up in this version yet.',
+      errors: {
+        network: 'Can’t connect to the update server. Check your internet connection and try again.',
+        failed: 'The update didn’t work. Try again, or download the latest version manually.'
+      }
     },
     license: {
       title: 'License',
