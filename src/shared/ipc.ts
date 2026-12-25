@@ -2,6 +2,7 @@ import type {
   Appearance,
   CreateShieldResult,
   HotkeyChangeResult,
+  LanguagePreference,
   LicenseActionResult,
   OsFocusResult,
   OverlayState,
@@ -17,6 +18,7 @@ export interface InvokeMap {
   'overlay:remove-shield': { args: [id: string]; result: void }
   'overlay:exit-edit': { args: []; result: void }
   'settings:get-snapshot': { args: []; result: SettingsSnapshot }
+  'settings:set-language': { args: [language: LanguagePreference]; result: void }
   'settings:set-appearance': { args: [patch: Partial<Appearance>]; result: void }
   'settings:set-hotkey': { args: [accelerator: string]; result: HotkeyChangeResult }
   'settings:capture-hotkey': { args: [active: boolean]; result: void }

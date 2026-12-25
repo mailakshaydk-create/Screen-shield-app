@@ -1,5 +1,6 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { isRect } from '@shared/geometry'
+import { isLanguagePreference } from '@shared/i18n'
 import type { InvokeChannel, InvokeMap } from '@shared/ipc'
 import type { Controller } from '../controller'
 
@@ -50,6 +51,9 @@ export function registerIpc(controller: Controller): void {
 
   // Værdierne valideres i mergeAppearance og HotkeyManager.
   settings('settings:get-snapshot', () => controller.snapshot())
+  settings('settings:set-language', (_, language) => {
+    if (isLanguagePreference(language)) controller.setLanguage(language)
+  })
   settings('settings:set-appearance', (_, patch) => controller.setAppearance(patch))
   settings('settings:set-hotkey', (_, accelerator) => controller.setHotkey(accelerator))
   settings('settings:capture-hotkey', (_, active) => controller.captureHotkey(active === true))

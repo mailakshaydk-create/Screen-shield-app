@@ -1,6 +1,6 @@
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
-import { t } from '@shared/i18n'
+import { textsFor } from '@shared/i18n'
 import { defaultSettings } from '@shared/settings'
 import type { OverlayState, SettingsSnapshot } from '@shared/types'
 import type { ScreenShieldApi } from '../src/preload/api'
@@ -8,10 +8,12 @@ import { shieldBackground } from '../src/renderer/components/shield-surface'
 import { OverlayView } from '../src/renderer/overlay/overlay-view'
 import { SettingsView } from '../src/renderer/settings/settings-view'
 
+const t = textsFor('da')
 const api = {} as ScreenShieldApi
 
 const overlay = (over: Partial<OverlayState> = {}): string => {
   const state: OverlayState = {
+    locale: 'da',
     editing: false,
     visible: true,
     shields: [{ id: 'a', x: 10, y: 20, width: 300, height: 200 }],
@@ -29,6 +31,7 @@ const overlay = (over: Partial<OverlayState> = {}): string => {
 }
 
 const snapshot: SettingsSnapshot = {
+  locale: 'da',
   settings: defaultSettings('Command+Shift+H'),
   hotkey: { accelerator: 'Command+Shift+H', registered: true },
   hotkeyLabel: '⇧⌘H',
@@ -54,6 +57,13 @@ describe('overlay', () => {
     expect(html).toContain(`aria-label="${t.overlay.removeShield}"`)
     expect(html.split(`title="${t.overlay.resizeShield}"`)).toHaveLength(5)
   })
+  it('viser engelske tekster', () => {
+    const { overlay: text } = textsFor('en')
+    const html = overlay({ editing: true, locale: 'en' })
+    expect(html).toContain(text.help)
+    expect(html).toContain(`aria-label="${text.removeShield}"`)
+    expect(html).not.toContain(t.overlay.help)
+  })
   it('skjuler skjolde, når de er slået fra', () => {
     expect(overlay({ visible: false })).not.toContain('data-shield')
   })
@@ -69,9 +79,10 @@ describe('overlay', () => {
 })
 
 describe('indstillinger', () => {
-  it('viser alle fire afsnit', () => {
+  it('viser alle fem afsnit', () => {
     const html = settings()
     for (const { title } of [
+      t.settings.language,
       t.settings.hotkey,
       t.settings.appearance,
       t.settings.silent,
@@ -80,6 +91,19 @@ describe('indstillinger', () => {
       expect(html).toContain(title)
     }
     expect(html).toContain(t.settings.silent.osStatus['needs-setup'])
+  })
+  it('skifter tekster, men beholder brugerens egen mærkat', () => {
+    const en = textsFor('en')
+    const base = snapshot.settings
+    const pro = { ...snapshot.license, plan: 'pro' as const }
+    const appearance = { ...base.appearance, customLabel: 'Løntal' }
+    const english = settings({ locale: 'en' })
+    expect(english).toContain(en.settings.appearance.shareWarning)
+    expect(english).toContain(en.shield.defaultLabel)
+    expect(english).not.toContain(t.shield.defaultLabel)
+    const custom = settings({ locale: 'en', license: pro, settings: { ...base, appearance } })
+    expect(custom).toContain('value="Løntal"')
+    expect(custom).toContain(`placeholder="${en.shield.defaultLabel}"`)
   })
   it('forklarer fallback, når systemsløring mangler', () => {
     const base = snapshot.settings

@@ -1,5 +1,4 @@
 import { app, BrowserWindow, type WebContents } from 'electron'
-import { t } from '@shared/i18n'
 import type { SettingsSnapshot } from '@shared/types'
 import { loadView, secureWebPreferences } from './load-view'
 
@@ -14,7 +13,8 @@ export class SettingsWindow {
 
   constructor(private readonly hooks: Hooks) {}
 
-  open(): void {
+  /** title gælder, til siden er indlæst. Derefter følger vinduet sidens egen titel. */
+  open(title: string): void {
     if (process.platform === 'darwin') app.focus({ steal: true })
     if (this.win) {
       if (this.win.isMinimized()) this.win.restore()
@@ -28,7 +28,7 @@ export class SettingsWindow {
       minWidth: 480,
       minHeight: 480,
       show: false,
-      title: t.settings.windowTitle,
+      title,
       backgroundColor: '#eef2f3',
       maximizable: false,
       fullscreenable: false,

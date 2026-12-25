@@ -1,12 +1,11 @@
 import { useState } from 'react'
 import { FOCUS_SHORTCUTS } from '@shared/constants'
-import { t } from '@shared/i18n'
+import { textsFor } from '@shared/i18n'
 import { Button, Message, Section, Toggle } from './controls'
 import type { SettingsProps } from './settings-view'
 
-const text = t.settings.silent
-
 export function SilentSection({ snapshot, api }: SettingsProps) {
+  const text = textsFor(snapshot.locale).settings.silent
   const { osFocus, platform } = snapshot
   const [failed, setFailed] = useState(false)
 

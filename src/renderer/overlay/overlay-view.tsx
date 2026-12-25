@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { MIN_SHIELD_SIZE } from '@shared/constants'
 import { moveRect, rectFromPoints, resizeRect, type Corner } from '@shared/geometry'
-import { t } from '@shared/i18n'
+import { textsFor } from '@shared/i18n'
 import type { OverlayState, Rect, Shield, Size } from '@shared/types'
 import type { ScreenShieldApi } from '../../preload/api'
 import { ShieldSurface, type ShieldLook } from '../components/shield-surface'
@@ -50,6 +50,7 @@ interface Props {
 
 export function OverlayView({ state, api }: Props) {
   const { editing } = state
+  const t = textsFor(state.locale)
   const gesture = useRef<Gesture | null>(null)
   const [draft, setDraft] = useState<Draft | null>(null)
   const [limitNotice, setLimitNotice] = useState(false)

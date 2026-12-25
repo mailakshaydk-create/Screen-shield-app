@@ -38,6 +38,15 @@ export const da = {
   settings: {
     windowTitle: 'Indstillinger til ScreenShield',
     heading: 'Indstillinger',
+    language: {
+      title: 'Sprog',
+      label: 'Appens sprog',
+      options: {
+        auto: 'Følg systemets sprog',
+        da: 'Dansk',
+        en: 'English'
+      }
+    },
     hotkey: {
       title: 'Genvejstast',
       description: 'Åbner og lukker redigering fra alle apps.',
@@ -80,6 +89,7 @@ export const da = {
       },
       tintColor: 'Farve',
       tintStrength: 'Toning',
+      tintValue: (percent: number) => `${percent} %`,
       tintNative: 'Farve og toning gælder kun Solid og Mønster.',
       showLabel: 'Vis tekst på skjoldet',
       customLabel: 'Egen tekst',
@@ -133,3 +143,6 @@ export const da = {
     version: (version: string) => `Version ${version}`
   }
 }
+
+/** Alle sprog skal opfylde denne type, så manglende eller overflødige nøgler giver en typefejl. */
+export type Texts = typeof da

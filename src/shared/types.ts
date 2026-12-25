@@ -27,7 +27,13 @@ export interface Appearance {
   customLabel: string
 }
 
+/** De sprog, appen er oversat til. */
+export type Locale = 'da' | 'en'
+/** auto følger systemets sprog. */
+export type LanguagePreference = 'auto' | Locale
+
 export interface Settings {
+  language: LanguagePreference
   hotkey: string
   appearance: Appearance
   silentMode: boolean
@@ -79,6 +85,7 @@ export type LicenseError =
 export type LicenseActionResult = { ok: true } | { ok: false; error: LicenseError }
 
 export interface OverlayState {
+  locale: Locale
   editing: boolean
   visible: boolean
   shields: Shield[]
@@ -94,6 +101,8 @@ export interface OverlayState {
 }
 
 export interface SettingsSnapshot {
+  /** Det sprog, der faktisk vises, når auto er slået op. */
+  locale: Locale
   settings: Settings
   hotkey: HotkeyStatus
   hotkeyLabel: string

@@ -1,15 +1,16 @@
 import { useState } from 'react'
 import { MAX_LABEL_LENGTH } from '@shared/constants'
-import { t } from '@shared/i18n'
+import { textsFor } from '@shared/i18n'
 import type { ShieldStyle } from '@shared/types'
 import { ShieldSurface } from '../components/shield-surface'
 import { inputClass, Message, Section, Toggle } from './controls'
 import type { SettingsProps } from './settings-view'
 
-const text = t.settings.appearance
 const STYLES: ShieldStyle[] = ['solid', 'native', 'pattern']
 
 export function AppearanceSection({ snapshot, api }: SettingsProps) {
+  const t = textsFor(snapshot.locale)
+  const text = t.settings.appearance
   const { nativeBlur, license } = snapshot
   const { appearance } = snapshot.settings
   const pro = license.plan === 'pro'
@@ -81,7 +82,7 @@ export function AppearanceSection({ snapshot, api }: SettingsProps) {
         </label>
         <label className="flex-1 font-medium">
           {text.tintStrength}
-          <span className="float-right text-muted tabular-nums">{appearance.tintStrength} %</span>
+          <span className="float-right text-muted tabular-nums">{text.tintValue(appearance.tintStrength)}</span>
           <input
             type="range"
             min={0}

@@ -1,12 +1,23 @@
-import { da } from './da'
+import type { LanguagePreference, Locale } from '../types'
+import { da, type Texts } from './da'
+import { en } from './en'
 
-/** Et nyt sprog skal opfylde denne type, så manglende tekster giver en typefejl. */
-export type Texts = typeof da
+export type { Texts } from './da'
 
-const locales = { da } satisfies Record<string, Texts>
-export type Locale = keyof typeof locales
+const locales: Record<Locale, Texts> = { da, en }
 
-// Engelsk tilføjes ved at oprette en.ts (`export const en: Texts = {…}`), lægge den i
-// `locales` og vælge sprog her, fx ud fra app.getLocale().
-export const locale: Locale = 'da'
-export const t: Texts = locales[locale]
+export const LANGUAGE_PREFERENCES: readonly LanguagePreference[] = ['auto', 'da', 'en']
+
+export const isLanguagePreference = (value: unknown): value is LanguagePreference =>
+  (LANGUAGE_PREFERENCES as readonly unknown[]).includes(value)
+
+export const textsFor = (locale: Locale): Texts => locales[locale]
+
+/** systemLanguage er en sprogkode fra OS'et, fx "da-DK". Alt andet end dansk giver engelsk. */
+export function resolveLocale(
+  preference: LanguagePreference,
+  systemLanguage: string | undefined
+): Locale {
+  if (preference !== 'auto') return preference
+  return /^da(?:$|[-_])/i.test(systemLanguage ?? '') ? 'da' : 'en'
+}

@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { acceleratorFromKey, defaultHotkey } from '@shared/accelerator'
-import { t } from '@shared/i18n'
+import { textsFor } from '@shared/i18n'
 import type { HotkeyChangeResult } from '@shared/types'
 import { Button, Message, Section } from './controls'
 import type { SettingsProps } from './settings-view'
 
-const text = t.settings.hotkey
-
 export function HotkeySection({ snapshot, api }: SettingsProps) {
+  const text = textsFor(snapshot.locale).settings.hotkey
   const { platform, hotkey, hotkeyLabel } = snapshot
   const [recording, setRecording] = useState(false)
   const [result, setResult] = useState<HotkeyChangeResult | null>(null)

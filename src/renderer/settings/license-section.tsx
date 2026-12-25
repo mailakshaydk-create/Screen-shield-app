@@ -1,12 +1,11 @@
 import { useState, type FormEvent } from 'react'
-import { t } from '@shared/i18n'
+import { textsFor } from '@shared/i18n'
 import type { LicenseActionResult, LicenseError } from '@shared/types'
 import { Button, inputClass, Message, Section } from './controls'
 import type { SettingsProps } from './settings-view'
 
-const text = t.settings.license
-
 export function LicenseSection({ snapshot, api }: SettingsProps) {
+  const text = textsFor(snapshot.locale).settings.license
   const { license } = snapshot
   const [key, setKey] = useState('')
   const [pending, setPending] = useState(false)

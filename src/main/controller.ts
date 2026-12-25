@@ -1,13 +1,15 @@
 import { join } from 'node:path'
 import { app, globalShortcut, nativeTheme, net, screen, type Display } from 'electron'
 import { defaultHotkey, formatAccelerator } from '@shared/accelerator'
-import { t } from '@shared/i18n'
+import { resolveLocale, textsFor, type Texts } from '@shared/i18n'
 import { defaultSettings, mergeAppearance, parseSettings } from '@shared/settings'
 import type {
   Appearance,
   CreateShieldResult,
   HotkeyChangeResult,
+  LanguagePreference,
   LicenseActionResult,
+  Locale,
   OsFocusResult,
   OsFocusStatus,
   OverlayState,
@@ -15,6 +17,7 @@ import type {
   Settings,
   SettingsSnapshot
 } from '@shared/types'
+import { installAppMenu } from './app-menu'
 import { HotkeyManager } from './hotkey-manager'
 import { JsonStore } from './json-store'
 import { readLicenseConfig } from './license/config'
@@ -35,6 +38,7 @@ const LICENSE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 export class Controller {
   private readonly settingsStore: JsonStore<Settings>
   private settings: Settings
+  private locale: Locale
   private readonly shields = new ShieldStore()
   private displays: Display[] = []
   private editing = false
@@ -61,6 +65,8 @@ export class Controller {
       parseSettings(raw, defaults)
     )
     this.settings = this.settingsStore.load()
+    this.locale = this.localeFor(this.settings.language)
+    installAppMenu(this.texts)
 
     this.license = new LicenseService({
       config: readLicenseConfig(
@@ -96,8 +102,8 @@ export class Controller {
 
     if (!this.hotkey.activate()) {
       this.notifier.show(
-        t.notifications.hotkeyConflictTitle,
-        t.notifications.hotkeyConflictBody(this.hotkeyLabel)
+        this.texts.notifications.hotkeyConflictTitle,
+        this.texts.notifications.hotkeyConflictBody(this.hotkeyLabel)
       )
     }
     this.refresh()
@@ -183,8 +189,15 @@ export class Controller {
     // Overlayet ligger over alt andet i redigering og ville dække vinduet.
     this.setEditing(false)
     this.hotkey.activate()
-    this.settingsWindow.open()
+    this.settingsWindow.open(this.texts.settings.windowTitle)
     this.refresh()
+  }
+
+  /** Gemmer valget og opdaterer menuer og åbne vinduer med det samme. */
+  setLanguage(language: LanguagePreference): void {
+    this.locale = this.localeFor(language)
+    installAppMenu(this.texts)
+    this.saveSettings({ language })
   }
 
   setAppearance(patch: Partial<Appearance>): void {
@@ -232,6 +245,7 @@ export class Controller {
     const pro = this.license.plan === 'pro'
     const customLabel = pro ? appearance.customLabel.trim() : ''
     return {
+      locale: this.locale,
       editing: this.editing,
       visible: this.visible,
       shields: this.shields.list(displayId),
@@ -239,7 +253,7 @@ export class Controller {
       nativeFallback,
       tintColor: appearance.tintColor,
       tintStrength: appearance.tintStrength,
-      label: appearance.showLabel ? customLabel || t.shield.defaultLabel : null,
+      label: appearance.showLabel ? customLabel || this.texts.shield.defaultLabel : null,
       plan: this.license.plan,
       canAddShield: this.shields.canAdd(this.license.plan, this.displayIds),
       hotkeyLabel: this.hotkeyLabel
@@ -248,6 +262,7 @@ export class Controller {
 
   snapshot(): SettingsSnapshot {
     return {
+      locale: this.locale,
       settings: this.settings,
       hotkey: this.hotkey.status,
       hotkeyLabel: this.hotkeyLabel,
@@ -257,6 +272,14 @@ export class Controller {
       osFocus: this.osFocus,
       version: app.getVersion()
     }
+  }
+
+  private get texts(): Texts {
+    return textsFor(this.locale)
+  }
+
+  private localeFor(language: LanguagePreference): Locale {
+    return resolveLocale(language, app.getPreferredSystemLanguages()[0])
   }
 
   private get hotkeyLabel(): string {
@@ -289,7 +312,7 @@ export class Controller {
   private refresh(): void {
     if (this.quitting) return
     this.refreshOverlays()
-    this.tray.update({
+    this.tray.update(this.texts, {
       hasShields: this.shields.count(this.displayIds) > 0,
       hotkey: this.hotkey.status.registered ? this.hotkey.status.accelerator : null
     })

@@ -48,15 +48,23 @@ src/main/        Tray, genvejstast, vinduer, IPC, indstillinger, licens
   windows/       Overlay pr. skærm, systemsløring, indstillingsvindue
 src/preload/     Typet bro (contextIsolation og sandbox, ingen nodeIntegration)
 src/renderer/    Visningerne overlay og indstillinger
-src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/da.ts)
+src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/)
 ```
-
-**Tekster:** Alt synligt ligger i `src/shared/i18n/da.ts`. Engelsk tilføjes som `en.ts` med typen `Texts`, der
-giver en typefejl, hvis en tekst mangler. Registrér sproget i `src/shared/i18n/index.ts`.
 
 **Lokale data** ligger som JSON i `~/Library/Application Support/ScreenShield` og `%APPDATA%\ScreenShield`:
 `settings.json` og `license.json`. Mappen kan have et andet navn i udvikling. Skjoldenes placering gemmes ikke,
 så appen starter altid uden skjolde.
+
+## Sprog
+
+Appen findes på dansk og engelsk. Sproget vælges i indstillingerne og skifter med det samme uden genstart.
+Standarden er at følge systemet: dansk på et dansk system og ellers engelsk. Egne skjoldtekster oversættes ikke.
+
+Teksterne ligger i `src/shared/i18n/da.ts` og `en.ts`. Typen `Texts` giver en typefejl, hvis en nøgle mangler
+eller er overflødig. Et nyt sprog kræver en ny fil, en ny værdi i `Locale` (`src/shared/types.ts`), registrering i
+`src/shared/i18n/index.ts` og et navn under `settings.language.options`.
+
+Navnene på de to Fokus-genveje til macOS er ens på begge sprog, så opsætningen overlever et sprogskift.
 
 ## Skjoldstile
 
@@ -114,6 +122,7 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 
 **Indstillinger**
 - [ ] Stil, farve, toning og tekst slår igennem med det samme og huskes efter genstart
+- [ ] Sprogskift slår igennem i vinduet, menuen og et åbent skjold med det samme og huskes efter genstart
 - [ ] Cmd+V / Ctrl+V virker i licensfeltet
 - [ ] macOS: status for Fokus skifter til "Forbundet", når de to genveje er oprettet, og kontakten styrer Fokus
 - [ ] Windows 11: systemsløring vises. Windows 10: fallback-beskeden vises

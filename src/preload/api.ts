@@ -14,6 +14,7 @@ export interface ScreenShieldApi {
   }
   settings: {
     getSnapshot: Call<'settings:get-snapshot'>
+    setLanguage: Call<'settings:set-language'>
     setAppearance: Call<'settings:set-appearance'>
     setHotkey: Call<'settings:set-hotkey'>
     captureHotkey: Call<'settings:capture-hotkey'>

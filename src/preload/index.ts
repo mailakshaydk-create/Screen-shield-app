@@ -26,6 +26,7 @@ const api: ScreenShieldApi = {
   },
   settings: {
     getSnapshot: call('settings:get-snapshot'),
+    setLanguage: call('settings:set-language'),
     setAppearance: call('settings:set-appearance'),
     setHotkey: call('settings:set-hotkey'),
     captureHotkey: call('settings:capture-hotkey'),

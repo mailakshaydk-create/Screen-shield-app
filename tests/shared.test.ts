@@ -83,6 +83,19 @@ describe('genvejstaster', () => {
 
 describe('indstillinger', () => {
   const defaults = defaultSettings('Command+Shift+H')
+  it('giver gamle indstillinger uden sprog værdien auto og bevarer resten', () => {
+    const { language: _, ...old } = {
+      ...defaults,
+      hotkey: 'Command+K',
+      silentMode: true,
+      appearance: { ...defaults.appearance, customLabel: 'Løntal' }
+    }
+    expect(parseSettings(old, defaults)).toEqual({ ...old, language: 'auto' })
+  })
+  it('bevarer et gyldigt sprog og afviser et ukendt', () => {
+    expect(parseSettings({ language: 'da' }, defaults).language).toBe('da')
+    expect(parseSettings({ language: 'fr' }, defaults).language).toBe('auto')
+  })
   it('bruger standard for manglende og ugyldige felter', () => {
     expect(parseSettings(undefined, defaults)).toEqual(defaults)
     expect(

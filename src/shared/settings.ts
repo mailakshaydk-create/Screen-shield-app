@@ -1,12 +1,14 @@
 import { isValidAccelerator } from './accelerator'
 import { isHexColor } from './color'
 import { MAX_LABEL_LENGTH } from './constants'
+import { isLanguagePreference } from './i18n'
 import type { Appearance, Settings, ShieldStyle } from './types'
 
 const STYLES: readonly ShieldStyle[] = ['solid', 'native', 'pattern']
 
 export function defaultSettings(hotkey: string): Settings {
   return {
+    language: 'auto',
     hotkey,
     appearance: {
       style: 'solid',
@@ -44,6 +46,7 @@ export function mergeAppearance(base: Appearance, input: unknown): Appearance {
 export function parseSettings(input: unknown, fallback: Settings): Settings {
   const raw = asObject(input)
   return {
+    language: isLanguagePreference(raw.language) ? raw.language : fallback.language,
     hotkey: isValidAccelerator(raw.hotkey) ? raw.hotkey : fallback.hotkey,
     appearance: mergeAppearance(fallback.appearance, raw.appearance),
     silentMode: typeof raw.silentMode === 'boolean' ? raw.silentMode : fallback.silentMode

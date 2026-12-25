@@ -1,8 +1,8 @@
 import { Menu } from 'electron'
-import { t } from '@shared/i18n'
+import type { Texts } from '@shared/i18n'
 
 /** På macOS virker Cmd+C og Cmd+V kun i tekstfelter, når appen har en Rediger-menu. */
-export function installAppMenu(): void {
+export function installAppMenu(t: Texts): void {
   if (process.platform !== 'darwin') {
     Menu.setApplicationMenu(null)
     return

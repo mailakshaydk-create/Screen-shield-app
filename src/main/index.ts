@@ -1,5 +1,4 @@
 import { app, session } from 'electron'
-import { installAppMenu } from './app-menu'
 import { Controller } from './controller'
 import { registerIpc } from './ipc'
 import { platform } from './platform'
@@ -29,7 +28,6 @@ if (!app.requestSingleInstanceLock()) {
       session.defaultSession.setPermissionRequestHandler((_contents, _permission, done) =>
         done(false)
       )
-      installAppMenu()
       controller = new Controller()
       registerIpc(controller)
       controller.start()
