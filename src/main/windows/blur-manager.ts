@@ -20,11 +20,6 @@ export class BlurManager {
   /** Returnerer true, hvis der er kommet nye vinduer, så overlayet skal øverst igen. */
   sync(targets: BlurTarget[]): boolean {
     const wanted = new Set(targets.map((t) => t.id))
-    for (const [id, win] of this.windows) {
-      if (wanted.has(id)) continue
-      this.windows.delete(id)
-      win.destroy()
-    }
     let created = false
     for (const { id, bounds } of targets) {
       const existing = this.windows.get(id)
@@ -34,6 +29,12 @@ export class BlurManager {
       }
       this.windows.set(id, this.createWindow(id, bounds))
       created = true
+    }
+    // De gamle lukkes til sidst, så et profilskift ikke afdækker noget imens.
+    for (const [id, win] of this.windows) {
+      if (wanted.has(id)) continue
+      this.windows.delete(id)
+      win.destroy()
     }
     return created
   }

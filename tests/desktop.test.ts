@@ -3,10 +3,17 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { LicenseRecord } from '../src/main/license/license-service'
+import { textsFor } from '@shared/i18n'
 import type { OverlayState, Rect, SettingsSnapshot } from '@shared/types'
 
 /** Starter hele main-processen mod en simuleret Electron og styrer den gennem de rigtige IPC-kald. */
 type Listener = (...args: never[]) => void
+interface MenuItem {
+  label?: string
+  enabled?: boolean
+  click?: () => void
+  submenu?: MenuItem[]
+}
 interface FakeWindow {
   options: { webPreferences: Record<string, unknown> }
   webContents: { mainFrame: object; emit: (name: string, ...args: unknown[]) => void }
@@ -43,6 +50,8 @@ const fake = vi.hoisted(() => {
     login: { openAtLogin: false } as Record<string, unknown>,
     loginCalls: [] as unknown[],
     opened: [] as string[],
+    menu: [] as MenuItem[],
+    notifications: [] as string[],
     copied: '',
     openedPaths: [] as string[],
     openPathError: '',
@@ -137,9 +146,16 @@ vi.mock('electron', () => {
     nativeImage: { createFromPath: () => ({}) },
     nativeTheme: Object.assign(theme, { prefersReducedTransparency: false }),
     net: { fetch: (url: string, init: RequestInit) => state.fetch(url, init) },
-    Notification: { isSupported: () => false },
+    Notification: class {
+      static isSupported = () => true
+      constructor(readonly options: { title: string }) {}
+      on = () => undefined
+      once = () => undefined
+      show = () => void state.notifications.push(this.options.title)
+    },
     screen: Object.assign(screen, {
       getAllDisplays: () => state.displays,
+      getPrimaryDisplay: () => state.displays[0],
       getCursorScreenPoint: () => ({ x: 0, y: 0 }),
       getDisplayNearestPoint: () => state.displays[0]
     }),
@@ -163,7 +179,7 @@ vi.mock('electron', () => {
       }
       on = () => undefined
       setToolTip = () => undefined
-      setContextMenu = () => undefined
+      setContextMenu = (menu: MenuItem[]) => void (state.menu = menu)
       destroy = () => void state.traysDestroyed++
     }
   }
@@ -249,6 +265,8 @@ beforeEach(() => {
     login: { openAtLogin: false },
     loginCalls: [],
     opened: [],
+    menu: [],
+    notifications: [],
     copied: '',
     openedPaths: [],
     openPathError: '',
@@ -520,6 +538,151 @@ describe('Free og Pro i main', () => {
     const { settings, license } = await invoke<SettingsSnapshot>(await openSettings(), 'settings:get-snapshot')
     expect(license.problem).toBe('expired')
     expect(settings.appearance).toMatchObject({ style: 'pattern', customLabel: 'Løntal' })
+  })
+})
+
+describe('profiler', () => {
+  const da = textsFor('da')
+  const en = textsFor('en')
+  const profileMenu = () =>
+    state.menu.find((item) => [da.tray.profiles, en.tray.profiles].includes(item.label ?? ''))?.submenu ?? []
+  const labels = () => profileMenu().flatMap((item) => item.label ?? [])
+  const snapshotOf = (win: FakeWindow) => invoke<SettingsSnapshot>(win, 'settings:get-snapshot')
+  const profileFile = () => join(state.userData, 'profiles.json')
+
+  /** Pro med ét skjold på hver skærm og profilen gemt. */
+  async function withProfile(name = 'Teams-møde') {
+    savePro({ language: 'da', appearance: { style: 'pattern', customLabel: 'Løntal' } })
+    state.displays = [MAIN, EXTERNAL]
+    await start()
+    press(HOTKEY)
+    await invoke(overlayOn(MAIN), 'overlay:create-shield', rect)
+    await invoke(overlayOn(EXTERNAL), 'overlay:create-shield', { ...rect, x: 1600, y: 850 })
+    const win = await openSettings()
+    expect(await invoke(win, 'settings:save-profile', name)).toBe('ok')
+    const id = (await snapshotOf(win)).profiles[0]?.id ?? ''
+    return { win, id }
+  }
+
+  it('gemmer og henter placering, skærm, stil og tekst, også efter genstart', async () => {
+    const { win } = await withProfile()
+    await invoke(win, 'settings:set-appearance', { style: 'solid', customLabel: 'Andet' })
+    state.app.emit('before-quit')
+    expect(JSON.parse(readFileSync(profileFile(), 'utf8'))).toMatchObject({
+      profiles: [{ name: 'Teams-møde', displays: [{ id: 1 }, { id: 2 }] }]
+    })
+
+    for (const emitter of [state.app, state.screen, state.theme]) emitter.listeners.clear()
+    state.windows = []
+    vi.resetModules()
+    await start()
+    expect((await overlayState(overlayOn(MAIN))).shields).toEqual([])
+    profileMenu().find((item) => item.label === 'Teams-møde')?.click?.()
+    expect(await overlayState(overlayOn(MAIN))).toMatchObject({
+      shields: [rect],
+      effectiveStyle: 'pattern',
+      label: 'Løntal',
+      visible: true,
+      editing: false
+    })
+    expect((await overlayState(overlayOn(EXTERNAL))).shields).toMatchObject([{ ...rect, x: 1600, y: 850 }])
+    expect(state.notifications).toEqual([])
+  })
+  it('erstatter skjoldene i stedet for at lægge flere oveni og viser dem, hvis de var skjult', async () => {
+    const { win, id } = await withProfile()
+    state.menu.find((item) => item.label === da.tray.toggle)?.click?.()
+    expect((await overlayState(overlayOn(MAIN))).visible).toBe(false)
+    expect(await invoke(win, 'settings:activate-profile', id)).toBe('ok')
+    expect(await invoke(win, 'settings:activate-profile', id)).toBe('ok')
+    const after = await overlayState(overlayOn(MAIN))
+    expect(after.visible).toBe(true)
+    expect(after.shields).toHaveLength(1)
+  })
+  it('flytter skjolde fra en frakoblet skærm ind på hovedskærmen og siger det', async () => {
+    const { win, id } = await withProfile()
+    changeDisplays([MAIN])
+    expect(await invoke(win, 'settings:activate-profile', id)).toBe('moved')
+    const { shields } = await overlayState(overlayOn(MAIN))
+    expect(shields).toHaveLength(2)
+    for (const s of shields) {
+      expect(s.x + s.width).toBeLessThanOrEqual(1000)
+      expect(s.y + s.height).toBeLessThanOrEqual(800)
+    }
+    profileMenu()[0]?.click?.()
+    expect(state.notifications).toEqual([da.notifications.profileMovedTitle])
+    // Kommer skærmen igen, må de flyttede skjolde ikke dukke op to gange.
+    changeDisplays([MAIN, EXTERNAL])
+    expect((await overlayState(overlayOn(EXTERNAL))).shields).toEqual([])
+  })
+  it('omdøber og sletter og opdaterer menuen med det samme', async () => {
+    const { win, id } = await withProfile()
+    expect(await invoke(win, 'settings:save-profile', ' teams-MØDE ')).toBe('duplicate-name')
+    expect(await invoke(win, 'settings:rename-profile', id, 'Bank & demo')).toBe('ok')
+    // && vises som ét & i en menu.
+    expect(labels()[0]).toBe('Bank && demo')
+    expect(await invoke(win, 'settings:delete-profile', id)).toBe('ok')
+    expect(labels()).toEqual([da.tray.noProfiles, da.tray.manageProfiles])
+    expect(await invoke(win, 'settings:activate-profile', id)).toBe('not-found')
+    // Skjoldene bliver, selv om profilen er slettet.
+    expect((await overlayState(overlayOn(MAIN))).shields).toHaveLength(1)
+  })
+  it('skifter sprog i undermenuen med det samme', async () => {
+    const { win } = await withProfile()
+    expect(labels()).toEqual(['Teams-møde', da.tray.manageProfiles])
+    await invoke(win, 'settings:set-language', 'en')
+    expect(state.menu.map((item) => item.label)).toContain(en.tray.profiles)
+    expect(labels()).toEqual(['Teams-møde', en.tray.manageProfiles])
+  })
+  it('låser alt i Free, også ved direkte kald', async () => {
+    const profile = {
+      id: BENEFIT,
+      name: 'Gammel',
+      displays: [{ id: 1, width: 1000, height: 800, shields: [rect, rect] }]
+    }
+    const saved = JSON.stringify({ profiles: [profile] })
+    writeFileSync(profileFile(), saved)
+    await start()
+    press(HOTKEY)
+    await invoke(overlayOn(MAIN), 'overlay:create-shield', rect)
+    const win = await openSettings()
+    for (const [channel, ...args] of [
+      ['settings:save-profile', 'Ny'],
+      ['settings:activate-profile', BENEFIT],
+      ['settings:rename-profile', BENEFIT, 'Ny'],
+      ['settings:delete-profile', BENEFIT]
+    ] as [string, ...string[]][]) {
+      expect(await invoke(win, channel, ...args)).toBe('pro-required')
+    }
+    expect((await overlayState(overlayOn(MAIN))).shields).toHaveLength(1)
+    expect(labels()).toEqual([en.tray.profilesPro])
+    expect(readFileSync(profileFile(), 'utf8')).toBe(saved)
+  })
+  it('beholder profilerne låst, når Pro udløber', async () => {
+    const { win, id } = await withProfile()
+    state.fetch.mockImplementation(async () =>
+      reply(404, { error: 'ResourceNotFound', detail: 'License key has expired.' })
+    )
+    await vi.advanceTimersByTimeAsync(31 * 60 * 60 * 1000)
+    expect(labels()).toEqual([da.tray.profilesPro])
+    expect(await invoke(win, 'settings:activate-profile', id)).toBe('pro-required')
+    expect((await snapshotOf(win)).profiles).toHaveLength(1)
+    expect((await overlayState(overlayOn(MAIN))).shields).toHaveLength(1)
+  })
+  it('afviser ugyldige data og skriver aldrig navne i loggen', async () => {
+    const { win, id } = await withProfile('Fyringsrunde')
+    for (const name of ['', '   ', 'x'.repeat(41), 'x'.repeat(5000), null, {}]) {
+      expect(await invoke(win, 'settings:save-profile', name)).toBe('invalid-name')
+      expect(await invoke(win, 'settings:rename-profile', id, name)).toBe('invalid-name')
+    }
+    for (const bad of ['__proto__', null, 1]) {
+      expect(await invoke(win, 'settings:activate-profile', bad)).toBe('not-found')
+      expect(await invoke(win, 'settings:delete-profile', bad)).toBe('not-found')
+    }
+    await invoke(win, 'settings:activate-profile', id)
+    await invoke(win, 'settings:copy-diagnostics')
+    const text = readFileSync(join(state.userData, 'logs/screenshield.log'), 'utf8') + state.copied
+    expect(text).toContain('Profil aktiveret')
+    expect(text).not.toMatch(/Fyringsrunde|Løntal/)
   })
 })
 

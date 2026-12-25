@@ -74,8 +74,8 @@ const last = <T>(channel: string): T =>
   fake.sent.filter((message) => message.channel === channel).at(-1)?.payload as T
 const trayLabels = () => fake.trayMenus.at(-1)?.flatMap((item) => item.label ?? [])
 const labels = (locale: 'da' | 'en') => {
-  const { edit, toggle, clear, settings, quit } = textsFor(locale).tray
-  return [edit, toggle, clear, settings, quit]
+  const { edit, toggle, clear, profiles, settings, quit } = textsFor(locale).tray
+  return [edit, toggle, clear, profiles, settings, quit]
 }
 
 describe('sprogskift i Controller', () => {

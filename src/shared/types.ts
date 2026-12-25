@@ -97,6 +97,25 @@ export type LicenseError =
 
 export type LicenseActionResult = { ok: true } | { ok: false; error: LicenseError }
 
+/** Det, indstillingsvinduet behøver at vide om en gemt profil. */
+export interface ProfileView {
+  id: string
+  name: string
+  shieldCount: number
+}
+
+/** moved: profilen er aktiv, men en af dens skærme mangler, så skjolde ligger på en anden skærm. */
+export type ProfileResult =
+  | 'ok'
+  | 'moved'
+  | 'pro-required'
+  | 'no-shields'
+  | 'invalid-name'
+  | 'duplicate-name'
+  | 'limit'
+  | 'not-found'
+  | 'failed'
+
 export interface OverlayState {
   locale: Locale
   editing: boolean
@@ -124,6 +143,9 @@ export interface SettingsSnapshot {
   nativeBlur: NativeBlurSupport
   osFocus: OsFocusStatus
   loginItem: LoginItemStatus
+  profiles: ProfileView[]
+  /** Skjolde på de tilsluttede skærme. */
+  shieldCount: number
   version: string
 }
 

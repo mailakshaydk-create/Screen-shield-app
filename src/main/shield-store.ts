@@ -63,6 +63,15 @@ export class ShieldStore {
     if (entry) entry.placed = entry.placed.filter((s) => s.id !== id)
   }
 
+  /** Erstatter alle skjolde på én gang, også dem på frakoblede skærme. */
+  replace(displays: readonly { displayId: number; bounds: Size; shields: readonly Rect[] }[]): void {
+    this.byDisplay.clear()
+    for (const { displayId, bounds, shields } of displays) {
+      const placed = shields.map((rect) => ({ ...rect, id: randomUUID() }))
+      this.byDisplay.set(displayId, { bounds, placed })
+    }
+  }
+
   clear(): void {
     this.byDisplay.clear()
   }

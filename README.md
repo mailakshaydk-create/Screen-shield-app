@@ -53,9 +53,19 @@ src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/)
 ```
 
 **Lokale data** ligger som JSON i `~/Library/Application Support/ScreenShield` og `%APPDATA%\ScreenShield`:
-`settings.json` og `license.json`. Mappen kan have et andet navn i udvikling. Skjoldenes placering gemmes ikke,
-så appen starter altid uden skjolde. Er en fil ødelagt, gemmes den som `.corrupt`, og appen bruger standardværdier.
+`settings.json`, `license.json` og `profiles.json`. Mappen kan have et andet navn i udvikling. Skjoldenes placering
+gemmes kun i profiler, så appen starter altid uden skjolde. Er en fil ødelagt, gemmes den som `.corrupt`, og appen bruger standardværdier.
 **Start ved login** gemmes ikke i appen, men læses fra systemet. Kontakten virker kun i en pakket app.
+
+## Profiler (Pro)
+
+En profil gemmer skjoldene på de tilsluttede skærme (placering, størrelse og skærm) sammen med stil, farve og tekst
+under et navn. Den aktiveres fra menuen eller i indstillingerne og **erstatter** de nuværende skjolde og udseendet.
+
+- Mangler en af profilens skærme, bruges en ledig skærm med samme størrelse og ellers hovedskærmen. Skjolde udelades
+  aldrig, holdes altid inden for skærmen, og brugeren får besked om at tjekke dem
+- `Controller` kontrollerer planen ved hvert kald. Uden Pro er profilerne låst, men de bliver liggende i filen
+- Der kan gemmes 30 profiler med navne på op til 40 tegn. Navnene skrives aldrig i loggen
 
 ## Diagnostik og log
 
@@ -173,6 +183,11 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 **Pakkede apps**
 - [ ] `npm run dist:mac`: dmg'en installerer og åbner på både Apple Silicon og Intel
 - [ ] `npm run dist:win`: installer, åbn og afinstaller
+- [ ] Profiler: gem skjolde på to skærme, genstart appen, og aktivér profilen fra menuen. Skjoldene ligger præcis som før
+- [ ] Aktivér den samme profil uden den ekstra skærm: alle skjolde kan ses på hovedskærmen, og der kommer en besked
+- [ ] Skift mellem to profiler under en skærmdeling, også med Systemsløring. Se hos modtageren, om indhold når at blive
+      vist i selve skiftet
+- [ ] Undermenuen Profiler skifter sprog med det samme, og et navn med `&` vises rigtigt
 - [ ] `--dev-pro` giver ikke Pro i den pakkede app
 - [ ] Start ved login er slået fra fra start. Slå det til, log ud og ind: appen kører uden vindue. Slå det fra igen.
       Prøv også at ændre det i systemets egne indstillinger, og se, at kontakten følger med
@@ -198,7 +213,7 @@ Kontakten stopper altid ScreenShields egne notifikationer. Andre apps påvirkes 
 | Pro Yearly | 30 USD pr. år | Alt i Pro |
 | Pro Lifetime til version 1.x | 60 USD, betales én gang | Alt i Pro i alle 1.x-versioner |
 
-**Pro** giver ubegrænsede skjolde, alle skjoldstile, egne tekster og op til 3 enheder. Regler og viste priser står i
+**Pro** giver ubegrænsede skjolde, alle skjoldstile, egne tekster, profiler og op til 3 enheder. Regler og viste priser står i
 `src/shared/plans.ts`. Priser og enhedsgrænse skal rettes samme sted og hos Polar.
 
 Et planskifte fjerner aldrig skjolde, der allerede er fremme, fordi det kunne afsløre indhold midt i et møde.

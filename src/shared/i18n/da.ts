@@ -5,6 +5,10 @@ export const da = {
     edit: 'Rediger skjolde',
     toggle: 'Vis eller skjul alle skjolde',
     clear: 'Ryd alle skjolde',
+    profiles: 'Profiler',
+    noProfiles: 'Ingen gemte profiler',
+    manageProfiles: 'Administrer profiler …',
+    profilesPro: 'Kræver Pro. Læs mere …',
     settings: 'Indstillinger',
     quit: 'Afslut'
   },
@@ -21,7 +25,9 @@ export const da = {
   notifications: {
     hotkeyConflictTitle: 'Genvejstasten er optaget',
     hotkeyConflictBody: (hotkey: string) =>
-      `${hotkey} bruges af en anden app. Vælg en ny genvej under Indstillinger.`
+      `${hotkey} bruges af en anden app. Vælg en ny genvej under Indstillinger.`,
+    profileMovedTitle: 'Tjek dine skjolde',
+    profileMovedBody: 'En af profilens skærme er ikke tilsluttet. Dens skjolde vises på en anden skærm.'
   },
   shield: {
     defaultLabel: 'Skjult af ScreenShield'
@@ -98,6 +104,42 @@ export const da = {
       shareWarning:
         'Del hele skærmen, når du bruger skjolde. Deler du kun ét vindue, kommer skjoldene ikke med, og modtagerne ser alt i vinduet.'
     },
+    profiles: {
+      title: 'Profiler',
+      description:
+        'Gem dine skjolde med placering og udseende, fx til Teams-møder, og hent dem igen med ét klik i menuen.',
+      proRequired: 'Profiler er en del af Pro. Du kan opgradere under Licens længere nede.',
+      kept: (count: number) =>
+        count === 1
+          ? 'Din gemte profil er bevaret og kan bruges igen med Pro.'
+          : `Dine ${count} gemte profiler er bevaret og kan bruges igen med Pro.`,
+      nameLabel: 'Gem de nuværende skjolde som',
+      namePlaceholder: 'Fx Teams-møde',
+      save: 'Gem',
+      cancel: 'Annuller',
+      willSave: (count: number) =>
+        count === 1 ? '1 skjold gemmes i profilen.' : `${count} skjolde gemmes i profilen.`,
+      empty: 'Du har ingen gemte profiler endnu.',
+      shields: (count: number) => (count === 1 ? '1 skjold' : `${count} skjolde`),
+      activate: 'Aktivér',
+      rename: 'Omdøb',
+      newName: (name: string) => `Nyt navn til ${name}`,
+      delete: 'Slet',
+      confirmDelete: 'Vil du slette profilen? Det kan ikke fortrydes.',
+      results: {
+        saved: 'Profilen er gemt.',
+        activated: 'Profilen er aktiv og har erstattet de tidligere skjolde.',
+        moved:
+          'Profilen er aktiv, men en af dens skærme er ikke tilsluttet. Tjek, at skjoldene dækker det rigtige.',
+        'pro-required': 'Profiler kræver Pro.',
+        'no-shields': 'Tegn mindst ét skjold, før du gemmer en profil.',
+        'invalid-name': 'Skriv et navn på højst 40 tegn.',
+        'duplicate-name': 'Der findes allerede en profil med det navn.',
+        limit: 'Du har nået det højeste antal profiler. Slet en for at gemme en ny.',
+        'not-found': 'Profilen findes ikke længere.',
+        failed: 'Det lykkedes ikke. Prøv igen.'
+      }
+    },
     silent: {
       title: 'Forstyr ikke',
       toggle: 'Lydløs tilstand i ScreenShield',
@@ -126,7 +168,7 @@ export const da = {
       title: 'Licens',
       free: 'Free: ét aktivt skjold i standardstilen med standardtekst.',
       pro: (devices: string) =>
-        `Pro: ubegrænsede skjolde, alle skjoldstile, egen tekst og op til ${devices} enheder.`,
+        `Pro: ubegrænsede skjolde, alle skjoldstile, egen tekst, profiler og op til ${devices} enheder.`,
       upgradeTitle: 'Skift til Pro',
       prices: {
         monthly: (price: string) => `Pro Monthly: ${price} USD pr. måned`,

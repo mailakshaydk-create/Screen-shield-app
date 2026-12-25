@@ -14,12 +14,18 @@ interface PlanRules {
   maxShields: number
   styles: readonly ShieldStyle[]
   customLabel: boolean
+  profiles: boolean
 }
 
 /** Det eneste sted, hvor forskellen på Free og Pro er defineret. */
 export const PLAN_RULES: Record<Plan, PlanRules> = {
-  free: { maxShields: 1, styles: [STANDARD_STYLE], customLabel: false },
-  pro: { maxShields: Number.POSITIVE_INFINITY, styles: SHIELD_STYLES, customLabel: true }
+  free: { maxShields: 1, styles: [STANDARD_STYLE], customLabel: false, profiles: false },
+  pro: {
+    maxShields: Number.POSITIVE_INFINITY,
+    styles: SHIELD_STYLES,
+    customLabel: true,
+    profiles: true
+  }
 }
 
 /**

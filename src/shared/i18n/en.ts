@@ -7,6 +7,10 @@ export const en: Texts = {
     edit: 'Edit shields',
     toggle: 'Show or hide all shields',
     clear: 'Clear all shields',
+    profiles: 'Profiles',
+    noProfiles: 'No saved profiles',
+    manageProfiles: 'Manage profiles…',
+    profilesPro: 'Requires Pro. Learn more…',
     settings: 'Settings',
     quit: 'Quit'
   },
@@ -23,7 +27,9 @@ export const en: Texts = {
   notifications: {
     hotkeyConflictTitle: 'Shortcut already in use',
     hotkeyConflictBody: (hotkey) =>
-      `Another app is using ${hotkey}. Choose a new shortcut in Settings.`
+      `Another app is using ${hotkey}. Choose a new shortcut in Settings.`,
+    profileMovedTitle: 'Check your shields',
+    profileMovedBody: 'One of the profile’s displays isn’t connected. Its shields are shown on another display.'
   },
   shield: {
     defaultLabel: 'Hidden by ScreenShield'
@@ -100,6 +106,42 @@ export const en: Texts = {
       shareWarning:
         'Share your entire screen when using shields. If you share just one window, the shields aren’t included, and viewers can see everything in it.'
     },
+    profiles: {
+      title: 'Profiles',
+      description:
+        'Save your shields with their position and appearance, for example for Teams meetings, and bring them back with one click in the menu.',
+      proRequired: 'Profiles are part of Pro. You can upgrade under License further down.',
+      kept: (count) =>
+        count === 1
+          ? 'Your saved profile has been kept and will be available again with Pro.'
+          : `Your ${count} saved profiles have been kept and will be available again with Pro.`,
+      nameLabel: 'Save current shields as',
+      namePlaceholder: 'E.g. Teams meeting',
+      save: 'Save',
+      cancel: 'Cancel',
+      willSave: (count) =>
+        count === 1 ? '1 shield will be saved in the profile.' : `${count} shields will be saved in the profile.`,
+      empty: 'You don’t have any saved profiles yet.',
+      shields: (count) => (count === 1 ? '1 shield' : `${count} shields`),
+      activate: 'Activate',
+      rename: 'Rename',
+      newName: (name) => `New name for ${name}`,
+      delete: 'Delete',
+      confirmDelete: 'Delete this profile? This can’t be undone.',
+      results: {
+        saved: 'Profile saved.',
+        activated: 'The profile is active and has replaced your previous shields.',
+        moved:
+          'The profile is active, but one of its displays isn’t connected. Check that the shields cover the right content.',
+        'pro-required': 'Profiles require Pro.',
+        'no-shields': 'Draw at least one shield before saving a profile.',
+        'invalid-name': 'Enter a name of up to 40 characters.',
+        'duplicate-name': 'A profile with that name already exists.',
+        limit: 'You’ve reached the maximum number of profiles. Delete one to save a new one.',
+        'not-found': 'That profile no longer exists.',
+        failed: 'That didn’t work. Please try again.'
+      }
+    },
     silent: {
       title: 'Do Not Disturb',
       toggle: 'Silent mode in ScreenShield',
@@ -128,7 +170,7 @@ export const en: Texts = {
       title: 'License',
       free: 'Free: one active shield in the standard style with the default text.',
       pro: (devices) =>
-        `Pro: unlimited shields, all shield styles, custom text and up to ${devices} devices.`,
+        `Pro: unlimited shields, all shield styles, custom text, profiles and up to ${devices} devices.`,
       upgradeTitle: 'Upgrade to Pro',
       prices: {
         monthly: (price) => `Pro Monthly: ${price} USD per month`,

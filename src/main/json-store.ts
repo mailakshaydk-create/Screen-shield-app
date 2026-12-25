@@ -68,7 +68,8 @@ export class JsonStore<T> {
     }
   }
 
-  save(value: T): void {
+  /** false: filen blev ikke skrevet, og den gamle er uændret. */
+  save(value: T): boolean {
     this.cancelPending()
     const temp = `${this.file}.tmp`
     try {
@@ -82,6 +83,7 @@ export class JsonStore<T> {
         closeSync(handle)
       }
       withRetry(() => renameSync(temp, this.file))
+      return true
     } catch (error) {
       // En fuld disk eller låst fil må ikke vælte appen midt i et møde.
       log.error(`Kunne ikke gemme ${basename(this.file)}`, error)
@@ -90,6 +92,7 @@ export class JsonStore<T> {
       } catch {
         // Overskrives ved næste gem.
       }
+      return false
     }
   }
 

@@ -2,7 +2,7 @@ import { join } from 'node:path'
 import { app, clipboard, globalShortcut, nativeTheme, net, screen, shell, type Display } from 'electron'
 import { defaultHotkey, formatAccelerator } from '@shared/accelerator'
 import { resolveLocale, textsFor, type Texts } from '@shared/i18n'
-import { allowedPatch, appearanceForPlan } from '@shared/plans'
+import { allowedPatch, appearanceForPlan, PLAN_RULES } from '@shared/plans'
 import { defaultSettings, mergeAppearance, parseSettings } from '@shared/settings'
 import type {
   Appearance,
@@ -15,6 +15,7 @@ import type {
   OsFocusResult,
   OsFocusStatus,
   OverlayState,
+  ProfileResult,
   Rect,
   Settings,
   SettingsSnapshot
@@ -29,6 +30,7 @@ import { isDevPro } from './license/dev-flags'
 import { LicenseService, parseLicenseRecord } from './license/license-service'
 import { Notifier } from './notifications'
 import { platform } from './platform'
+import { parseProfiles, placeProfile, ProfileStore } from './profile-store'
 import { ShieldStore } from './shield-store'
 import { AppTray } from './tray'
 import { BlurManager } from './windows/blur-manager'
@@ -45,6 +47,7 @@ export class Controller {
   private settings: Settings
   private locale: Locale
   private readonly shields = new ShieldStore()
+  private readonly profiles: ProfileStore
   private displays: Display[] = []
   private editing = false
   private visible = true
@@ -75,6 +78,7 @@ export class Controller {
     this.settings = this.settingsStore.load()
     this.locale = this.localeFor(this.settings.language)
     installAppMenu(this.texts)
+    this.profiles = new ProfileStore(new JsonStore(join(userData, 'profiles.json'), parseProfiles))
 
     this.license = new LicenseService({
       provider: createLicenseProvider((url, init) => net.fetch(url, init)),
@@ -92,13 +96,18 @@ export class Controller {
       edit: () => this.setEditing(true),
       toggle: () => this.toggleVisible(),
       clear: () => this.clearShields(),
+      activateProfile: (id) => this.activateProfileFromTray(id),
       settings: () => this.openSettings(),
       quit: () => app.quit()
     })
   }
 
   start(): void {
-    log.protect(() => [this.settings.appearance.customLabel, ...this.license.secrets])
+    log.protect(() => [
+      this.settings.appearance.customLabel,
+      ...this.profiles.secrets,
+      ...this.license.secrets
+    ])
     this.syncDisplays()
     this.logDisplays('Skærme ved start')
     screen.on('display-added', this.onDisplayChange)
@@ -199,6 +208,75 @@ export class Controller {
     if (!this.editing) return
     this.shields.remove(displayId, id)
     this.refresh()
+  }
+
+  // Profiler. Planen kontrolleres her, så hverken menuen eller en side kan omgå den.
+
+  /** Gemmer skjoldene på de tilsluttede skærme, som de ser ud lige nu, sammen med udseendet. */
+  saveProfile(name: string): ProfileResult {
+    if (!this.canUseProfiles) return 'pro-required'
+    const displays = this.displays
+      .map(({ id, bounds: { width, height } }) => ({
+        id,
+        width,
+        height,
+        shields: this.shields
+          .list(id)
+          .map((s) => ({ x: s.x, y: s.y, width: s.width, height: s.height }))
+      }))
+      .filter((display) => display.shields.length > 0)
+    return this.afterProfileChange(
+      this.profiles.create(name, this.settings.appearance, displays)
+    )
+  }
+
+  /** Erstatter de nuværende skjolde og udseendet og viser skjoldene med det samme. */
+  activateProfile(id: string): ProfileResult {
+    if (!this.canUseProfiles) return 'pro-required'
+    const profile = this.profiles.get(id)
+    if (!profile) return 'not-found'
+    const { placements, moved } = placeProfile(
+      profile.displays,
+      this.displays,
+      screen.getPrimaryDisplay().id
+    )
+    if (placements.length === 0) return 'failed'
+    this.setEditing(false)
+    this.shields.replace(placements)
+    this.visible = true
+    log.info('Profil aktiveret', { skærme: placements.length, flyttet: moved })
+    this.saveSettings({ appearance: { ...profile.appearance } })
+    return moved ? 'moved' : 'ok'
+  }
+
+  renameProfile(id: string, name: string): ProfileResult {
+    if (!this.canUseProfiles) return 'pro-required'
+    return this.afterProfileChange(this.profiles.rename(id, name))
+  }
+
+  deleteProfile(id: string): ProfileResult {
+    if (!this.canUseProfiles) return 'pro-required'
+    return this.afterProfileChange(this.profiles.remove(id))
+  }
+
+  /** Menuen kan ikke selv vise et svar, så flyttede skjolde meldes som notifikation. */
+  private activateProfileFromTray(id: string): void {
+    const result = this.activateProfile(id)
+    if (result === 'moved') {
+      const { profileMovedTitle, profileMovedBody } = this.texts.notifications
+      this.notifier.show(profileMovedTitle, profileMovedBody)
+    } else if (result !== 'ok') {
+      this.openSettings()
+    }
+  }
+
+  private afterProfileChange(result: ProfileResult): ProfileResult {
+    if (result === 'ok') this.refresh()
+    return result
+  }
+
+  private get canUseProfiles(): boolean {
+    return PLAN_RULES[this.license.plan].profiles
   }
 
   // Indstillinger
@@ -324,6 +402,8 @@ export class Controller {
       nativeBlur: platform.nativeBlurSupport(),
       osFocus: this.osFocus,
       loginItem: this.loginItem,
+      profiles: this.profiles.views,
+      shieldCount: this.shields.count(this.displayIds),
       version: app.getVersion()
     }
   }
@@ -400,7 +480,8 @@ export class Controller {
     this.refreshOverlays()
     this.tray.update(this.texts, {
       hasShields: this.shields.count(this.displayIds) > 0,
-      hotkey: this.hotkey.status.registered ? this.hotkey.status.accelerator : null
+      hotkey: this.hotkey.status.registered ? this.hotkey.status.accelerator : null,
+      profiles: this.canUseProfiles ? this.profiles.views : null
     })
     this.settingsWindow.send(this.snapshot())
   }

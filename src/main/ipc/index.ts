@@ -8,6 +8,7 @@ import {
   isBoolean,
   isHotkey,
   isLicenseKey,
+  isProfileName,
   isShieldId,
   isShieldRect
 } from './validate'
@@ -79,6 +80,26 @@ export function registerIpc(controller: Controller): void {
     isAppearancePatch(patch)
       ? controller.setAppearance(patch)
       : reject('settings:set-appearance', undefined)
+  )
+  settings('settings:save-profile', (_, name) =>
+    isProfileName(name)
+      ? controller.saveProfile(name)
+      : reject('settings:save-profile', 'invalid-name')
+  )
+  settings('settings:activate-profile', (_, id) =>
+    isShieldId(id)
+      ? controller.activateProfile(id)
+      : reject('settings:activate-profile', 'not-found')
+  )
+  settings('settings:rename-profile', (_, id, name) =>
+    isShieldId(id) && isProfileName(name)
+      ? controller.renameProfile(id, name)
+      : reject('settings:rename-profile', 'invalid-name')
+  )
+  settings('settings:delete-profile', (_, id) =>
+    isShieldId(id)
+      ? controller.deleteProfile(id)
+      : reject('settings:delete-profile', 'not-found')
   )
   settings('settings:set-hotkey', (_, accelerator) => {
     if (isHotkey(accelerator)) return controller.setHotkey(accelerator)

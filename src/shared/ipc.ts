@@ -7,6 +7,7 @@ import type {
   LoginItemStatus,
   OsFocusResult,
   OverlayState,
+  ProfileResult,
   Rect,
   SettingsSnapshot
 } from './types'
@@ -21,6 +22,10 @@ export interface InvokeMap {
   'settings:get-snapshot': { args: []; result: SettingsSnapshot }
   'settings:set-language': { args: [language: LanguagePreference]; result: void }
   'settings:set-appearance': { args: [patch: Partial<Appearance>]; result: void }
+  'settings:save-profile': { args: [name: string]; result: ProfileResult }
+  'settings:activate-profile': { args: [id: string]; result: ProfileResult }
+  'settings:rename-profile': { args: [id: string, name: string]; result: ProfileResult }
+  'settings:delete-profile': { args: [id: string]; result: ProfileResult }
   'settings:set-hotkey': { args: [accelerator: string]; result: HotkeyChangeResult }
   'settings:capture-hotkey': { args: [active: boolean]; result: void }
   'settings:set-silent-mode': { args: [enabled: boolean]; result: OsFocusResult }

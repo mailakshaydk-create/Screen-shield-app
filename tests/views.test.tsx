@@ -40,6 +40,8 @@ const snapshot: SettingsSnapshot = {
   nativeBlur: { supported: true },
   osFocus: 'needs-setup',
   loginItem: 'off',
+  profiles: [],
+  shieldCount: 0,
   version: '1.0.0'
 }
 const settings = (over: Partial<SettingsSnapshot> = {}): string =>
@@ -80,12 +82,13 @@ describe('overlay', () => {
 })
 
 describe('indstillinger', () => {
-  it('viser alle syv afsnit', () => {
+  it('viser alle otte afsnit', () => {
     const html = settings()
     for (const { title } of [
       t.settings.language,
       t.settings.hotkey,
       t.settings.appearance,
+      t.settings.profiles,
       t.settings.silent,
       t.settings.startup,
       t.settings.license,
@@ -130,6 +133,23 @@ describe('indstillinger', () => {
     const html = settings({ locale })
     expect(html).toContain(text.copy)
     expect(html).toContain(text.openLogs)
+  })
+  it('låser profiler i Free og fortæller, at gemte profiler er bevaret', () => {
+    const text = t.settings.profiles
+    const profiles = [{ id: 'a', name: 'Kundedemo', shieldCount: 2 }]
+    const free = settings({ profiles, shieldCount: 1 })
+    expect(free).toContain(text.proRequired)
+    expect(free).toContain(text.kept(1))
+    expect(free).not.toContain('Kundedemo')
+    expect(free).not.toContain('id="profile-name"')
+
+    const license = { ...snapshot.license, plan: 'pro' as const }
+    const pro = settings({ license, profiles, shieldCount: 1 })
+    for (const part of ['Kundedemo', text.shields(2), text.activate, text.rename, text.delete]) {
+      expect(pro).toContain(part)
+    }
+    expect(pro).not.toContain(text.proRequired)
+    expect(settings({ license })).toContain(text.results['no-shields'])
   })
   it('viser Start ved login efter systemets status', () => {
     const text = t.settings.startup

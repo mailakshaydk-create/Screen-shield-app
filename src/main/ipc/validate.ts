@@ -25,6 +25,10 @@ export const isShieldRect = (value: unknown): value is Rect =>
   value.height >= 0 &&
   value.height <= MAX_COORDINATE
 
+/** Længde og tegn kontrolleres i ProfileStore. Her stoppes kun urimeligt store tekster. */
+export const isProfileName = (value: unknown): value is string =>
+  typeof value === 'string' && value.length <= 1000
+
 export const isHotkey = (value: unknown): value is string =>
   typeof value === 'string' && value.length <= 64 && isValidAccelerator(value)
 

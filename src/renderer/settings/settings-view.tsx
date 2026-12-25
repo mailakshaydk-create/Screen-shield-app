@@ -6,6 +6,7 @@ import { DiagnosticsSection } from './diagnostics-section'
 import { HotkeySection } from './hotkey-section'
 import { LanguageSection } from './language-section'
 import { LicenseSection } from './license-section'
+import { ProfilesSection } from './profiles-section'
 import { SilentSection } from './silent-section'
 import { StartupSection } from './startup-section'
 
@@ -22,6 +23,7 @@ export function SettingsView(props: SettingsProps) {
       <LanguageSection {...props} />
       <HotkeySection {...props} />
       <AppearanceSection {...props} />
+      <ProfilesSection {...props} />
       <SilentSection {...props} />
       <StartupSection {...props} />
       <LicenseSection {...props} />

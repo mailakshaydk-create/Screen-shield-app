@@ -16,6 +16,10 @@ export interface ScreenShieldApi {
     getSnapshot: Call<'settings:get-snapshot'>
     setLanguage: Call<'settings:set-language'>
     setAppearance: Call<'settings:set-appearance'>
+    saveProfile: Call<'settings:save-profile'>
+    activateProfile: Call<'settings:activate-profile'>
+    renameProfile: Call<'settings:rename-profile'>
+    deleteProfile: Call<'settings:delete-profile'>
     setHotkey: Call<'settings:set-hotkey'>
     captureHotkey: Call<'settings:capture-hotkey'>
     setSilentMode: Call<'settings:set-silent-mode'>
