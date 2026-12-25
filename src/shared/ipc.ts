@@ -5,6 +5,7 @@ import type {
   LanguagePreference,
   LicenseActionResult,
   LoginItemStatus,
+  OnboardingState,
   OsFocusResult,
   OverlayState,
   ProfileResult,
@@ -33,15 +34,19 @@ export interface InvokeMap {
   /** false: udklipsholderen eller mappen kunne ikke bruges. */
   'settings:copy-diagnostics': { args: []; result: boolean }
   'settings:open-logs': { args: []; result: boolean }
+  'settings:open-onboarding': { args: []; result: void }
   'settings:open-os-focus': { args: []; result: void }
   'settings:activate-license': { args: [key: string]; result: LicenseActionResult }
   'settings:deactivate-license': { args: []; result: LicenseActionResult }
+  'onboarding:get-state': { args: []; result: OnboardingState }
+  'onboarding:finish': { args: []; result: void }
 }
 
 /** Beskeder fra main til renderer. */
 export interface EventMap {
   'overlay:state': OverlayState
   'settings:snapshot': SettingsSnapshot
+  'onboarding:state': OnboardingState
 }
 
 export type InvokeChannel = keyof InvokeMap

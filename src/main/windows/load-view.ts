@@ -10,7 +10,10 @@ export const secureWebPreferences: WebPreferences = {
   webviewTag: false
 }
 
-export async function loadView(win: BrowserWindow, view: 'overlay' | 'settings'): Promise<void> {
+export async function loadView(
+  win: BrowserWindow,
+  view: 'overlay' | 'settings' | 'onboarding'
+): Promise<void> {
   const devServer = process.env.ELECTRON_RENDERER_URL
   try {
     if (devServer) await win.loadURL(`${devServer}/${view}.html`)

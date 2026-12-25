@@ -1,4 +1,4 @@
-import { ipcMain, type IpcMainInvokeEvent } from 'electron'
+import { ipcMain, type IpcMainInvokeEvent, type WebContents } from 'electron'
 import { isLanguagePreference } from '@shared/i18n'
 import type { InvokeChannel, InvokeMap } from '@shared/ipc'
 import type { Controller } from '../controller'
@@ -34,17 +34,28 @@ export function registerIpc(controller: Controller): void {
     })
   }
 
-  const settings = <C extends InvokeChannel & `settings:${string}`>(
+  const windowHandler = <C extends InvokeChannel>(
+    window: { owns: (contents: WebContents) => boolean },
     channel: C,
     handler: Handler<C, null>
   ): void => {
     ipcMain.handle(channel, (event, ...args) => {
-      if (!controller.settingsWindow.owns(event.sender) || !isMainFrame(event)) {
+      if (!window.owns(event.sender) || !isMainFrame(event)) {
         throw new Error(`Afvist kald: ${channel}`)
       }
       return handler(null, ...(args as InvokeMap[C]['args']))
     })
   }
+
+  const settings = <C extends InvokeChannel & `settings:${string}`>(
+    channel: C,
+    handler: Handler<C, null>
+  ): void => windowHandler(controller.settingsWindow, channel, handler)
+
+  const onboarding = <C extends InvokeChannel & `onboarding:${string}`>(
+    channel: C,
+    handler: Handler<C, null>
+  ): void => windowHandler(controller.onboardingWindow, channel, handler)
 
   /** Et ugyldigt kald ændrer intet og vælter intet, men kan ses i loggen. */
   const reject = <R>(channel: InvokeChannel, result: R): R => {
@@ -124,6 +135,7 @@ export function registerIpc(controller: Controller): void {
   )
   settings('settings:copy-diagnostics', () => controller.copyDiagnostics())
   settings('settings:open-logs', () => controller.openLogs())
+  settings('settings:open-onboarding', () => controller.openOnboarding())
   settings('settings:open-os-focus', () => controller.openOsFocusSettings())
   settings('settings:activate-license', (_, key) =>
     isLicenseKey(key)
@@ -131,4 +143,7 @@ export function registerIpc(controller: Controller): void {
       : reject('settings:activate-license', { ok: false, error: 'invalid-key' })
   )
   settings('settings:deactivate-license', () => controller.deactivateLicense())
+
+  onboarding('onboarding:get-state', () => controller.onboardingState())
+  onboarding('onboarding:finish', () => controller.onboardingWindow.close())
 }

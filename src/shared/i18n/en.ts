@@ -43,7 +43,42 @@ export const en: Texts = {
     removeShield: 'Remove shield',
     resizeShield: 'Resize'
   },
+  onboarding: {
+    windowTitle: 'Welcome to ScreenShield',
+    progress: (step, total) => `Step ${step} of ${total}`,
+    next: 'Next',
+    back: 'Back',
+    finish: 'Get started',
+    start: {
+      title: 'Welcome to ScreenShield',
+      hotkey: 'Press the shortcut to start and stop editing, whichever app you’re in.',
+      hotkeyTaken:
+        'Another app is using the shortcut, so it isn’t working right now. Choose a new one in Settings, or start editing from the icon.',
+      trayMac: 'There’s no main window. The app sits quietly in the menu bar at the top of your screen, and everything is under its icon.',
+      trayWindows:
+        'There’s no main window. The app sits quietly next to the clock on the taskbar, and everything is under its icon. If you don’t see it, click the small arrow.'
+    },
+    draw: {
+      title: 'Cover what others shouldn’t see',
+      dragTitle: 'Click and drag',
+      dragBody: 'Draw a shield over anything confidential. Move it, or drag a corner. Press Esc to stop editing.',
+      clickTitle: 'Keep working behind it',
+      clickBody: 'When you’re not editing, your clicks go straight through the shields to the app below.',
+      profilesTitle: 'Save your whole setup',
+      profilesBody: 'Save your shields as a profile, for example for Teams meetings, and bring them back with one click.'
+    },
+    share: {
+      title: 'Always share your entire screen',
+      warning: 'Shields are only included when you share your entire screen in Teams, Zoom or Google Meet.',
+      screenTitle: 'Entire screen',
+      screenBody: 'Participants see the shields.',
+      windowTitle: 'One window or tab',
+      windowBody: 'The shields are missing, and participants see everything in the window.',
+      tip: 'Try it with a colleague before an important meeting, so you know what others see.'
+    }
+  },
   settings: {
+    showGuide: 'Show guide again',
     windowTitle: 'ScreenShield Settings',
     heading: 'Settings',
     language: {

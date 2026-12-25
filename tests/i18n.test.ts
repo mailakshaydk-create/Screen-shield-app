@@ -39,6 +39,12 @@ describe('oversættelser', () => {
   it('har præcis de samme nøgler på dansk og engelsk', () => {
     expect(shape(textsFor('en')).sort()).toEqual(shape(textsFor('da')).sort())
   })
+  it('har de samme nøgler til guiden, og alle tekster er oversat', () => {
+    const [danish, english] = [textsFor('da').onboarding, textsFor('en').onboarding]
+    expect(shape(english)).toEqual(shape(danish))
+    const same = strings(english).filter((text) => strings(danish).includes(text))
+    expect(same).toEqual([])
+  })
   it('har ingen tomme tekster og ingen danske bogstaver på engelsk', () => {
     for (const locale of ['da', 'en'] as const) {
       expect(strings(textsFor(locale)).every((text) => text.trim() !== '')).toBe(true)

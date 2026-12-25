@@ -71,18 +71,18 @@ export function acceleratorFromKey(input: KeyInput, platform: PlatformId): strin
   return isValidAccelerator(accelerator) ? accelerator : null
 }
 
-export function formatAccelerator(accelerator: string, platform: PlatformId): string {
+/** Tasterne, som de står på tastaturet, i systemets rækkefølge. */
+export function acceleratorKeys(accelerator: string, platform: PlatformId): string[] {
   const parts = accelerator.split('+')
   if (platform === 'macos') {
     const symbols: Record<string, string> = { Control: '⌃', Alt: '⌥', Shift: '⇧', Command: '⌘' }
     const key = parts.pop() ?? ''
     const order = ['Control', 'Alt', 'Shift', 'Command']
-    return (
-      order
-        .filter((m) => parts.includes(m))
-        .map((m) => symbols[m])
-        .join('') + key
-    )
+    return [...order.filter((m) => parts.includes(m)).map((m) => symbols[m] ?? m), key]
   }
-  return parts.map((p) => (p === 'Control' ? 'Ctrl' : p)).join('+')
+  return parts.map((p) => (p === 'Control' ? 'Ctrl' : p))
+}
+
+export function formatAccelerator(accelerator: string, platform: PlatformId): string {
+  return acceleratorKeys(accelerator, platform).join(platform === 'macos' ? '' : '+')
 }

@@ -22,7 +22,7 @@ npm run dev        # Free-plan
 npm run dev:pro    # Pro slået til uden licens (kun i udvikling)
 ```
 
-Appen åbner intet vindue. Se efter ikonet i menulinjen (macOS) eller systembakken (Windows).
+Første gang åbner en kort guide. Ellers åbner appen intet vindue. Se efter ikonet i menulinjen (macOS) eller systembakken (Windows).
 Første `npm run dev` henter selve Electron, så det kræver internet.
 
 | Kommando | Gør |
@@ -48,7 +48,7 @@ src/main/        Tray, genvejstast, vinduer, IPC, indstillinger, licens
   license/       Licensservice, udbyder (Polar.sh), offline-periode, udvikler-flag
   windows/       Overlay pr. skærm, systemsløring, indstillingsvindue
 src/preload/     Typet bro (contextIsolation og sandbox, ingen nodeIntegration)
-src/renderer/    Visningerne overlay og indstillinger
+src/renderer/    Visningerne overlay, indstillinger og guide
 src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/)
 ```
 
@@ -56,6 +56,12 @@ src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/)
 `settings.json`, `license.json` og `profiles.json`. Mappen kan have et andet navn i udvikling. Skjoldenes placering
 gemmes kun i profiler, så appen starter altid uden skjolde. Er en fil ødelagt, gemmes den som `.corrupt`, og appen bruger standardværdier.
 **Start ved login** gemmes ikke i appen, men læses fra systemet. Kontakten virker kun i en pakket app.
+
+## Guiden ved første start
+
+Tre korte trin om genvejstasten, skjoldene og skærmdeling. Den styres af `hasCompletedOnboarding` i `settings.json`
+og regnes som set, når brugeren trykker *Kom i gang* eller lukker vinduet. Afsluttes appen undervejs, kommer guiden
+igen ved næste start. Den kan altid åbnes med **Indstillinger, Vis guide igen**. Slet feltet for at teste første start.
 
 ## Profiler (Pro)
 
@@ -134,8 +140,11 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 
 **Opstart og menu**
 - [ ] `npm ci && npm run verify` går igennem
-- [ ] Appen starter uden vindue og uden ikon i Dock eller proceslinje
-- [ ] Ikonet er læseligt i lys og mørk menulinje, og alle fem menupunkter virker
+- [ ] Guiden åbner første gang og ikke efter en genstart. Vinduet er mørkt hele vejen op, luk-knappen ses, vinduet kan
+      flyttes i toppen, og alt kan læses uden at rulle
+- [ ] Tryk på genvejen, mens guiden er åben: redigering virker, og guiden er der stadig bagefter
+- [ ] Derefter starter appen uden vindue og uden ikon i Dock eller proceslinje
+- [ ] Ikonet er læseligt i lys og mørk menulinje, og alle seks menupunkter virker
 - [ ] Afslut lukker appen helt uden fejlbesked, også midt i redigering og med indstillingerne åbne
 - [ ] Start appen to gange (Mac: åbn den igen fra Finder): der er stadig ét ikon, og indstillingerne kommer frem
 - [ ] Indstillingerne åbner **ikke** af sig selv, når appen startes første gang

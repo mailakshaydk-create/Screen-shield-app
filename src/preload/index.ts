@@ -38,10 +38,16 @@ const api: ScreenShieldApi = {
     setLoginItem: call('settings:set-login-item'),
     copyDiagnostics: call('settings:copy-diagnostics'),
     openLogs: call('settings:open-logs'),
+    openOnboarding: call('settings:open-onboarding'),
     openOsFocus: call('settings:open-os-focus'),
     activateLicense: call('settings:activate-license'),
     deactivateLicense: call('settings:deactivate-license'),
     onSnapshot: subscribe('settings:snapshot')
+  },
+  onboarding: {
+    getState: call('onboarding:get-state'),
+    finish: call('onboarding:finish'),
+    onState: subscribe('onboarding:state')
   }
 }
 

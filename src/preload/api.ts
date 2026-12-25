@@ -26,9 +26,15 @@ export interface ScreenShieldApi {
     setLoginItem: Call<'settings:set-login-item'>
     copyDiagnostics: Call<'settings:copy-diagnostics'>
     openLogs: Call<'settings:open-logs'>
+    openOnboarding: Call<'settings:open-onboarding'>
     openOsFocus: Call<'settings:open-os-focus'>
     activateLicense: Call<'settings:activate-license'>
     deactivateLicense: Call<'settings:deactivate-license'>
     onSnapshot: Subscribe<'settings:snapshot'>
+  }
+  onboarding: {
+    getState: Call<'onboarding:get-state'>
+    finish: Call<'onboarding:finish'>
+    onState: Subscribe<'onboarding:state'>
   }
 }

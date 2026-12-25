@@ -41,7 +41,42 @@ export const da = {
     removeShield: 'Fjern skjold',
     resizeShield: 'Ændr størrelse'
   },
+  onboarding: {
+    windowTitle: 'Velkommen til ScreenShield',
+    progress: (step: number, total: number) => `Trin ${step} af ${total}`,
+    next: 'Næste',
+    back: 'Tilbage',
+    finish: 'Kom i gang',
+    start: {
+      title: 'Velkommen til ScreenShield',
+      hotkey: 'Tryk på genvejen for at åbne og lukke redigering, uanset hvilken app du er i.',
+      hotkeyTaken:
+        'En anden app bruger genvejen, så den virker ikke lige nu. Vælg en ny under Indstillinger, eller åbn redigering fra ikonet.',
+      trayMac: 'Appen har intet hovedvindue. Den ligger stille i menulinjen øverst på skærmen, og alt findes under ikonet.',
+      trayWindows:
+        'Appen har intet hovedvindue. Den ligger stille ved uret på proceslinjen, og alt findes under ikonet. Ser du det ikke, så klik på den lille pil.'
+    },
+    draw: {
+      title: 'Dæk det, andre ikke skal se',
+      dragTitle: 'Klik og træk',
+      dragBody: 'Tegn et skjold hen over det fortrolige. Flyt det, eller træk i et hjørne. Esc afslutter redigering.',
+      clickTitle: 'Arbejd videre bagved',
+      clickBody: 'Uden for redigering går dine klik lige igennem skjoldene til appen under dem.',
+      profilesTitle: 'Gem hele opsætningen',
+      profilesBody: 'Gem dine skjolde som en profil, fx til Teams-møder, og hent dem med ét klik.'
+    },
+    share: {
+      title: 'Del altid hele skærmen',
+      warning: 'Skjoldene kommer kun med, når du deler hele skærmen i Teams, Zoom eller Google Meet.',
+      screenTitle: 'Hele skærmen',
+      screenBody: 'Deltagerne ser skjoldene.',
+      windowTitle: 'Ét vindue eller én fane',
+      windowBody: 'Skjoldene mangler, og deltagerne ser alt i vinduet.',
+      tip: 'Prøv det med en kollega før et vigtigt møde, så du ved, hvad de andre ser.'
+    }
+  },
   settings: {
+    showGuide: 'Vis guide igen',
     windowTitle: 'Indstillinger til ScreenShield',
     heading: 'Indstillinger',
     language: {

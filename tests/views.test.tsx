@@ -2,10 +2,11 @@ import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { textsFor } from '@shared/i18n'
 import { defaultSettings } from '@shared/settings'
-import type { OverlayState, SettingsSnapshot } from '@shared/types'
+import type { OnboardingState, OverlayState, SettingsSnapshot } from '@shared/types'
 import type { ScreenShieldApi } from '../src/preload/api'
 import { shieldBackground } from '../src/renderer/components/shield-surface'
 import { OverlayView } from '../src/renderer/overlay/overlay-view'
+import { OnboardingView } from '../src/renderer/onboarding/onboarding-view'
 import { SettingsView } from '../src/renderer/settings/settings-view'
 
 const t = textsFor('da')
@@ -78,6 +79,49 @@ describe('overlay', () => {
         expect(css.backgroundImage).not.toMatch(/rgba|transparent|#[0-9a-f]{8}/)
       }
     }
+  })
+})
+
+describe('guiden', () => {
+  const guide = (step: number, over: Partial<OnboardingState> = {}): string => {
+    const state: OnboardingState = {
+      locale: 'da',
+      platform: 'macos',
+      hotkeyLabel: '⇧⌘H',
+      hotkeyKeys: ['⇧', '⌘', 'H'],
+      hotkeyRegistered: true,
+      ...over
+    }
+    return renderToStaticMarkup(<OnboardingView state={state} api={api.onboarding} initialStep={step} />)
+  }
+  it.each(['da', 'en'] as const)('viser tre trin med de rigtige knapper på %s', (locale) => {
+    const text = textsFor(locale).onboarding
+    const [first, second, third] = [0, 1, 2].map((step) => guide(step, { locale })) as [string, string, string]
+    expect(first).toContain(text.next)
+    expect(first).not.toContain(`>${text.back}<`)
+    expect(second).toContain(`>${text.back}<`)
+    expect(second).toContain(text.next)
+    expect(third).toContain(`>${text.back}<`)
+    expect(third).toContain(text.finish)
+    expect(first).toContain(text.progress(1, 3))
+    for (const part of [text.draw.dragBody, text.draw.clickBody, text.draw.profilesBody, '>Pro<']) {
+      expect(second).toContain(part)
+    }
+    expect(third).toContain(text.share.warning)
+    for (const app of ['Teams', 'Zoom', 'Google Meet']) expect(third).toContain(app)
+  })
+  it('viser brugerens egen genvej og det rigtige sted for ikonet', () => {
+    const text = t.onboarding.start
+    expect(guide(0)).toContain('>⌘</kbd>')
+    expect(guide(0)).toContain(text.trayMac)
+    const windows = guide(0, { platform: 'windows', hotkeyKeys: ['Ctrl', 'Alt', 'K'] })
+    expect(windows).toContain('>Alt</kbd>')
+    expect(windows).toContain(text.trayWindows)
+    expect(guide(0, { hotkeyRegistered: false })).toContain(text.hotkeyTaken)
+  })
+  it('kan åbnes igen fra indstillingerne', () => {
+    expect(settings()).toContain(t.settings.showGuide)
+    expect(settings({ locale: 'en' })).toContain(textsFor('en').settings.showGuide)
   })
 })
 

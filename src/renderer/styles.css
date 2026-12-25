@@ -11,6 +11,12 @@
   --color-accent-strong: #07525c;
   --color-signal: #ffb224;
   --color-danger: #a62b1f;
+  /* Guiden er mørk som hjemmesiden. */
+  --color-night: #080b11;
+  --color-night-panel: #10151f;
+  --color-night-head: #f2f6fc;
+  --color-night-body: #a6b2c5;
+  --color-glow: #58c4ff;
 }
 
 @layer base {
@@ -29,7 +35,28 @@
   body.settings {
     @apply bg-canvas;
   }
+  body.onboarding {
+    color-scheme: dark;
+    @apply overflow-hidden bg-night bg-[radial-gradient(90%_55%_at_50%_0%,#12283a,transparent)] leading-normal text-night-body select-none;
+  }
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }
+  body.onboarding :focus-visible {
+    @apply outline-glow;
+  }
+}
+
+@utility drag-region {
+  -webkit-app-region: drag;
+  app-region: drag;
+}
+
+@utility keycap {
+  @apply inline-flex h-12 min-w-12 items-center justify-center rounded-lg border border-white/15 px-3 font-sans text-base font-medium text-night-head;
+  background: linear-gradient(180deg, #2b3445, #1b2230);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 3px 0 #0b0f17,
+    0 4px 0 rgb(255 255 255 / 0.1);
 }

@@ -25,11 +25,11 @@ if (!app.requestSingleInstanceLock()) {
   // Appen har ikke noget hovedvindue. En lytter her forhindrer, at Electron afslutter den.
   app.on('window-all-closed', () => undefined)
   app.on('second-instance', () => {
-    if (controller) controller.openSettings()
+    if (controller) controller.reopen()
     else openWhenReady = true
   })
   // På macOS starter Finder ikke en ny proces, når appen kører, men sender activate i stedet.
-  app.on('activate', () => controller?.openSettings())
+  app.on('activate', () => controller?.reopen())
   app.on('before-quit', () => controller?.stop())
 
   app
@@ -39,7 +39,7 @@ if (!app.requestSingleInstanceLock()) {
       controller = new Controller()
       registerIpc(controller)
       controller.start()
-      if (openWhenReady) controller.openSettings()
+      if (openWhenReady) controller.reopen()
     })
     .catch((error: unknown) => {
       log.error('Opstart fejlede', error)

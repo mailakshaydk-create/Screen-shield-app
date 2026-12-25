@@ -1,6 +1,6 @@
 import { join } from 'node:path'
 import { app, clipboard, globalShortcut, nativeTheme, net, screen, shell, type Display } from 'electron'
-import { defaultHotkey, formatAccelerator } from '@shared/accelerator'
+import { acceleratorKeys, defaultHotkey, formatAccelerator } from '@shared/accelerator'
 import { resolveLocale, textsFor, type Texts } from '@shared/i18n'
 import { allowedPatch, appearanceForPlan, PLAN_RULES } from '@shared/plans'
 import { defaultSettings, mergeAppearance, parseSettings } from '@shared/settings'
@@ -12,6 +12,7 @@ import type {
   LicenseActionResult,
   LoginItemStatus,
   Locale,
+  OnboardingState,
   OsFocusResult,
   OsFocusStatus,
   OverlayState,
@@ -35,7 +36,7 @@ import { ShieldStore } from './shield-store'
 import { AppTray } from './tray'
 import { BlurManager } from './windows/blur-manager'
 import { OverlayManager } from './windows/overlay-manager'
-import { SettingsWindow } from './windows/settings-window'
+import { ViewWindow } from './windows/view-window'
 
 const LICENSE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
 /** Systemet melder ofte en skærm, før dens størrelse og skalering er faldet på plads. */
@@ -66,7 +67,8 @@ export class Controller {
     (id) => this.overlayState(id),
     () => this.setEditing(false)
   )
-  readonly settingsWindow: SettingsWindow
+  readonly settingsWindow: ViewWindow<'settings'>
+  readonly onboardingWindow: ViewWindow<'onboarding'>
   private readonly tray: AppTray
 
   constructor() {
@@ -88,10 +90,29 @@ export class Controller {
       onChange: () => this.refresh()
     })
     this.hotkey = new HotkeyManager(globalShortcut, this.settings.hotkey, () => this.toggleEdit())
-    this.settingsWindow = new SettingsWindow({
-      onFocus: () => void this.refreshSystemStatus(),
-      onInactive: () => this.captureHotkey(false)
-    })
+    // Mister vinduet fokus, eller lukkes det, skal en igangværende genvejsoptagelse stoppe.
+    this.settingsWindow = new ViewWindow(
+      'settings',
+      { width: 620, height: 760, minWidth: 480, minHeight: 480, backgroundColor: '#eef2f3' },
+      {
+        onFocus: () => void this.refreshSystemStatus(),
+        onBlur: () => this.captureHotkey(false),
+        onClosed: () => this.captureHotkey(false)
+      }
+    )
+    this.onboardingWindow = new ViewWindow(
+      'onboarding',
+      {
+        width: 560,
+        height: 560,
+        resizable: false,
+        backgroundColor: '#080b11',
+        // Systemets lyse titellinje passer ikke til den mørke guide. Luk-knappen bliver.
+        titleBarStyle: platform.id === 'macos' ? 'hiddenInset' : 'hidden',
+        titleBarOverlay: { color: '#080b11', symbolColor: '#a6b2c5', height: 36 }
+      },
+      { onClosed: (crashed) => this.onOnboardingClosed(crashed) }
+    )
     this.tray = new AppTray(platform.trayIcon, {
       edit: () => this.setEditing(true),
       toggle: () => this.toggleVisible(),
@@ -124,6 +145,7 @@ export class Controller {
       )
     }
     this.refresh()
+    if (!this.settings.hasCompletedOnboarding) this.openOnboarding()
 
     void this.license.revalidate(true)
     this.licenseTimer = setInterval(() => {
@@ -290,6 +312,27 @@ export class Controller {
     this.refresh()
   }
 
+  /** Appen blev startet igen, mens den kørte. Er guiden i gang, er det den, der mangler et svar. */
+  reopen(): void {
+    if (this.onboardingWindow.isOpen) this.openOnboarding()
+    else this.openSettings()
+  }
+
+  openOnboarding(): void {
+    if (this.quitting) return
+    this.setEditing(false)
+    this.onboardingWindow.open(this.texts.onboarding.windowTitle)
+  }
+
+  /**
+   * Guiden er set, når brugeren afslutter eller lukker den. Går den ned, eller afsluttes appen
+   * undervejs, kommer den igen ved næste start, for det sidste trin er det vigtigste.
+   */
+  private onOnboardingClosed(crashed: boolean): void {
+    if (crashed || this.quitting || this.settings.hasCompletedOnboarding) return
+    this.saveSettings({ hasCompletedOnboarding: true })
+  }
+
   /** Gemmer valget og opdaterer menuer og åbne vinduer med det samme. */
   setLanguage(language: LanguagePreference): void {
     this.locale = this.localeFor(language)
@@ -391,6 +434,17 @@ export class Controller {
     }
   }
 
+  onboardingState(): OnboardingState {
+    const { accelerator, registered } = this.hotkey.status
+    return {
+      locale: this.locale,
+      platform: platform.id,
+      hotkeyLabel: this.hotkeyLabel,
+      hotkeyKeys: acceleratorKeys(accelerator, platform.id),
+      hotkeyRegistered: registered
+    }
+  }
+
   snapshot(): SettingsSnapshot {
     return {
       locale: this.locale,
@@ -484,6 +538,7 @@ export class Controller {
       profiles: this.canUseProfiles ? this.profiles.views : null
     })
     this.settingsWindow.send(this.snapshot())
+    this.onboardingWindow.send(this.onboardingState())
   }
 
   private refreshOverlays(): void {

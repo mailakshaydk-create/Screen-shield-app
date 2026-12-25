@@ -16,7 +16,8 @@ export function defaultSettings(hotkey: string): Settings {
       showLabel: true,
       customLabel: ''
     },
-    silentMode: false
+    silentMode: false,
+    hasCompletedOnboarding: false
   }
 }
 
@@ -48,6 +49,10 @@ export function parseSettings(input: unknown, fallback: Settings): Settings {
     language: isLanguagePreference(raw.language) ? raw.language : fallback.language,
     hotkey: isValidAccelerator(raw.hotkey) ? raw.hotkey : fallback.hotkey,
     appearance: mergeAppearance(fallback.appearance, raw.appearance),
-    silentMode: typeof raw.silentMode === 'boolean' ? raw.silentMode : fallback.silentMode
+    silentMode: typeof raw.silentMode === 'boolean' ? raw.silentMode : fallback.silentMode,
+    hasCompletedOnboarding:
+      typeof raw.hasCompletedOnboarding === 'boolean'
+        ? raw.hasCompletedOnboarding
+        : fallback.hasCompletedOnboarding
   }
 }

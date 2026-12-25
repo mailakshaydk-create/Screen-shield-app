@@ -37,6 +37,8 @@ export interface Settings {
   hotkey: string
   appearance: Appearance
   silentMode: boolean
+  /** false, indtil brugeren har afsluttet eller lukket guiden. Så længe åbner den ved opstart. */
+  hasCompletedOnboarding: boolean
 }
 
 export type PlatformId = 'macos' | 'windows' | 'other'
@@ -130,6 +132,15 @@ export interface OverlayState {
   plan: Plan
   canAddShield: boolean
   hotkeyLabel: string
+}
+
+export interface OnboardingState {
+  locale: Locale
+  platform: PlatformId
+  hotkeyLabel: string
+  /** Én tekst pr. tast. */
+  hotkeyKeys: string[]
+  hotkeyRegistered: boolean
 }
 
 export interface SettingsSnapshot {

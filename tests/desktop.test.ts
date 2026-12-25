@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -93,6 +93,7 @@ vi.mock('electron', () => {
       this.destroyed = true
       this.emit('closed')
     }
+    close = () => this.destroy()
     isDestroyed = () => this.destroyed
     getBounds = () => this.bounds
     setBounds = (bounds: Rect) => void (this.bounds = { ...bounds })
@@ -223,6 +224,11 @@ async function openSettings(): Promise<FakeWindow> {
   if (!win) throw new Error('Indstillingsvinduet blev ikke åbnet')
   return win
 }
+/** Guiden er set, medmindre testen siger andet, så den ikke er i vejen for de andre vinduer. */
+function writeSettings(settings: object): void {
+  const file = join(state.userData, 'settings.json')
+  writeFileSync(file, JSON.stringify({ hasCompletedOnboarding: true, ...settings }))
+}
 function savePro(settings: object = {}): void {
   const license: LicenseRecord = {
     provider: 'polar',
@@ -233,7 +239,7 @@ function savePro(settings: object = {}): void {
     lastValidatedAt: Date.now()
   }
   writeFileSync(join(state.userData, 'license.json'), JSON.stringify(license))
-  writeFileSync(join(state.userData, 'settings.json'), JSON.stringify(settings))
+  writeSettings(settings)
 }
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status })
 
@@ -273,6 +279,7 @@ beforeEach(() => {
     displays: [MAIN],
     windows: []
   })
+  writeSettings({})
 })
 afterEach(() => {
   for (const event of ['uncaughtException', 'unhandledRejection'] as const) {
@@ -502,7 +509,7 @@ describe('Free og Pro i main', () => {
   })
   it('ignorerer Pro-valg, der er skrevet direkte i filen', async () => {
     const appearance = { style: 'pattern', customLabel: 'Løntal' }
-    writeFileSync(join(state.userData, 'settings.json'), JSON.stringify({ appearance }))
+    writeSettings({ appearance })
     await start()
     expect(await overlayState(overlayOn(MAIN))).toMatchObject({
       effectiveStyle: 'solid',
@@ -683,6 +690,101 @@ describe('profiler', () => {
     const text = readFileSync(join(state.userData, 'logs/screenshield.log'), 'utf8') + state.copied
     expect(text).toContain('Profil aktiveret')
     expect(text).not.toMatch(/Fyringsrunde|Løntal/)
+  })
+})
+
+describe('guiden ved første start', () => {
+  const guide = () => open().find((win) => win.bounds.width === 560)
+  const saved = () =>
+    JSON.parse(readFileSync(join(state.userData, 'settings.json'), 'utf8')) as Record<string, unknown>
+  const restart = async () => {
+    state.app.emit('before-quit')
+    for (const emitter of [state.app, state.screen, state.theme]) emitter.listeners.clear()
+    state.windows = []
+    vi.resetModules()
+    await start()
+  }
+  const firstStart = async () => {
+    rmSync(join(state.userData, 'settings.json'))
+    await start()
+    const win = guide()
+    if (!win) throw new Error('Guiden blev ikke åbnet')
+    return win
+  }
+
+  it('åbner selv første gang og aldrig igen efter Kom i gang', async () => {
+    const win = await firstStart()
+    expect(settingsWindow()).toBeUndefined()
+    await invoke(win, 'onboarding:finish')
+    expect(guide()).toBeUndefined()
+    expect(saved()).toMatchObject({ hasCompletedOnboarding: true })
+    await restart()
+    expect(guide()).toBeUndefined()
+  })
+  it('regnes som set, når brugeren selv lukker vinduet', async () => {
+    const win = await firstStart()
+    win.emit('closed')
+    expect(saved()).toMatchObject({ hasCompletedOnboarding: true })
+  })
+  it('kommer igen, hvis appen afsluttes undervejs', async () => {
+    const win = await firstStart()
+    state.app.emit('before-quit')
+    win.emit('closed')
+    expect(existsSync(join(state.userData, 'settings.json'))).toBe(false)
+    await restart()
+    expect(guide()).toBeDefined()
+  })
+  it('regnes ikke som set, hvis siden går ned', async () => {
+    const win = await firstStart()
+    win.webContents.emit('render-process-gone', {}, { reason: 'crashed' })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(win.destroyed).toBe(true)
+    expect(existsSync(join(state.userData, 'settings.json'))).toBe(false)
+  })
+  it('hentes frem, når appen startes igen, mens den er åben', async () => {
+    await firstStart()
+    state.app.emit('second-instance')
+    expect(guide()?.shows).toBe(1)
+    expect(settingsWindow()).toBeUndefined()
+  })
+  it('kan åbnes igen fra indstillingerne, højst én gang ad gangen', async () => {
+    await start()
+    const win = await openSettings()
+    expect(guide()).toBeUndefined()
+    await invoke(win, 'settings:open-onboarding')
+    await invoke(win, 'settings:open-onboarding')
+    expect(open().filter((w) => w.bounds.width === 560)).toHaveLength(1)
+    await invoke(guide() as FakeWindow, 'onboarding:finish')
+    expect(settingsWindow()).toBeDefined()
+  })
+  it('følger sprog og genvejstast live', async () => {
+    const win = await firstStart()
+    const last = () => win.messages.filter((m) => m.channel === 'onboarding:state').at(-1)?.payload
+    expect(await invoke(win, 'onboarding:get-state')).toMatchObject({
+      locale: 'en',
+      hotkeyKeys: ['Ctrl', 'Shift', 'H'],
+      hotkeyRegistered: true
+    })
+    state.menu.find((item) => item.label === textsFor('en').tray.settings)?.click?.()
+    const settings = settingsWindow() as FakeWindow
+    await invoke(settings, 'settings:set-language', 'da')
+    expect(last()).toMatchObject({ locale: 'da' })
+    await invoke(settings, 'settings:set-language', 'auto')
+    expect(last()).toMatchObject({ locale: 'en' })
+    await invoke(settings, 'settings:set-hotkey', 'Control+Alt+K')
+    expect(last()).toMatchObject({ hotkeyKeys: ['Ctrl', 'Alt', 'K'], hotkeyLabel: 'Ctrl+Alt+K' })
+  })
+  it('er isoleret og kan kun bruge sine egne kanaler', async () => {
+    const win = await firstStart()
+    expect(win.options.webPreferences).toMatchObject({
+      contextIsolation: true,
+      nodeIntegration: false,
+      sandbox: true,
+      webviewTag: false
+    })
+    await expect(invoke(win, 'settings:get-snapshot')).rejects.toThrow('Afvist')
+    await expect(invoke(win, 'overlay:get-state')).rejects.toThrow('Afvist')
+    await expect(invoke(overlayOn(MAIN), 'onboarding:finish')).rejects.toThrow('Afvist')
   })
 })
 

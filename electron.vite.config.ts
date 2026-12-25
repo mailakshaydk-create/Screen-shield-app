@@ -60,7 +60,8 @@ export default defineConfig({
       rollupOptions: {
         input: {
           overlay: resolve(rendererRoot, 'overlay.html'),
-          settings: resolve(rendererRoot, 'settings.html')
+          settings: resolve(rendererRoot, 'settings.html'),
+          onboarding: resolve(rendererRoot, 'onboarding.html')
         }
       }
     }
