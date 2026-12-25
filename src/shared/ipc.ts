@@ -25,6 +25,9 @@ export interface InvokeMap {
   'settings:capture-hotkey': { args: [active: boolean]; result: void }
   'settings:set-silent-mode': { args: [enabled: boolean]; result: OsFocusResult }
   'settings:set-login-item': { args: [enabled: boolean]; result: LoginItemStatus }
+  /** false: udklipsholderen eller mappen kunne ikke bruges. */
+  'settings:copy-diagnostics': { args: []; result: boolean }
+  'settings:open-logs': { args: []; result: boolean }
   'settings:open-os-focus': { args: []; result: void }
   'settings:activate-license': { args: [key: string]; result: LicenseActionResult }
   'settings:deactivate-license': { args: []; result: LicenseActionResult }

@@ -1,5 +1,6 @@
 import { app, type LoginItemSettings } from 'electron'
 import type { LoginItemStatus } from '@shared/types'
+import { log } from '../diagnostics/logger'
 
 export interface LoginItemAdapter {
   getStatus(): LoginItemStatus
@@ -27,7 +28,7 @@ export function createLoginItem(
       try {
         return read(app.getLoginItemSettings())
       } catch (error) {
-        console.error('Kunne ikke læse Start ved login', error)
+        log.error('Kunne ikke læse Start ved login', error)
         return 'unsupported'
       }
     },
@@ -36,7 +37,7 @@ export function createLoginItem(
       try {
         app.setLoginItemSettings({ openAtLogin: enabled, ...(name ? { name } : {}) })
       } catch (error) {
-        console.error('Kunne ikke ændre Start ved login', error)
+        log.error('Kunne ikke ændre Start ved login', error)
       }
       return adapter.getStatus()
     }

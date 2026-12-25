@@ -1,5 +1,6 @@
 import { app, BrowserWindow, type WebContents } from 'electron'
 import type { SettingsSnapshot } from '@shared/types'
+import { log } from '../diagnostics/logger'
 import { loadView, secureWebPreferences } from './load-view'
 
 interface Hooks {
@@ -42,7 +43,7 @@ export class SettingsWindow {
     win.webContents.on('render-process-gone', (_event, details) => {
       if (details.reason === 'clean-exit') return
       // Et vindue uden side er tomt for altid. Når det lukkes, laver næste åbning et nyt.
-      console.error('Indstillingsvinduet gik ned', details.reason)
+      log.error('Indstillingsvinduet gik ned', { reason: details.reason, exitCode: details.exitCode })
       setImmediate(() => {
         if (!win.isDestroyed()) win.destroy()
       })

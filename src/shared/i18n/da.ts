@@ -164,6 +164,16 @@ export const da = {
         busy: 'Vent, til den igangværende licenshandling er færdig.'
       }
     },
+    diagnostics: {
+      title: 'Hjælp til fejlfinding',
+      description:
+        'Kopiér oplysninger om appen, systemet og de seneste hændelser, og send dem til support. Skærmindhold, skjoldtekster og licensnøgler er ikke med. Intet sendes automatisk.',
+      copy: 'Kopiér diagnostik',
+      openLogs: 'Åbn logmappen',
+      copied: 'Diagnostikken er kopieret. Sæt den ind i en mail til support.',
+      copyFailed: 'Diagnostikken kunne ikke kopieres. Åbn logmappen i stedet.',
+      openFailed: 'Logmappen kunne ikke åbnes.'
+    },
     version: (version: string) => `Version ${version}`
   }
 }

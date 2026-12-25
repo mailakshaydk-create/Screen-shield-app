@@ -9,7 +9,8 @@ import {
   rmSync,
   writeFileSync
 } from 'node:fs'
-import { dirname } from 'node:path'
+import { basename, dirname } from 'node:path'
+import { log } from './diagnostics/logger'
 
 const SAVE_DELAY_MS = 300
 const ATTEMPTS = 4
@@ -48,7 +49,7 @@ export class JsonStore<T> {
       text = withRetry(() => readFileSync(this.file, 'utf8'))
     } catch (error) {
       // Filen kan sagtens være i orden, så den bliver liggende.
-      console.error(`Kunne ikke læse ${this.file}`, error)
+      log.error(`Kunne ikke læse ${basename(this.file)}`, error)
       return this.parse(undefined)
     }
     try {
@@ -57,7 +58,7 @@ export class JsonStore<T> {
       if (typeof raw !== 'object' || Array.isArray(raw)) throw new SyntaxError('Ikke et JSON-objekt')
       return this.parse(raw)
     } catch (error) {
-      console.error(`${this.file} er ødelagt og gemmes som .corrupt`, error)
+      log.error(`${basename(this.file)} er ødelagt og gemmes som .corrupt`, error)
       try {
         withRetry(() => renameSync(this.file, `${this.file}.corrupt`))
       } catch {
@@ -83,7 +84,7 @@ export class JsonStore<T> {
       withRetry(() => renameSync(temp, this.file))
     } catch (error) {
       // En fuld disk eller låst fil må ikke vælte appen midt i et møde.
-      console.error(`Kunne ikke gemme ${this.file}`, error)
+      log.error(`Kunne ikke gemme ${basename(this.file)}`, error)
       try {
         rmSync(temp, { force: true })
       } catch {

@@ -1,5 +1,8 @@
+import { join } from 'node:path'
 import { app, session } from 'electron'
 import { Controller } from './controller'
+import { installErrorHandlers, watchRenderers } from './diagnostics/error-handlers'
+import { log } from './diagnostics/logger'
 import { registerIpc } from './ipc'
 import { platform } from './platform'
 import { denyPermissions, hardenWebContents } from './security'
@@ -11,6 +14,11 @@ let openWhenReady = false
 if (!app.requestSingleInstanceLock()) {
   app.quit()
 } else {
+  log.open({ directory: join(app.getPath('userData'), 'logs'), echo: !app.isPackaged })
+  log.info('Appen starter', { version: app.getVersion(), platform: platform.id, arch: process.arch })
+  installErrorHandlers(process, () => controller?.saveNow())
+  watchRenderers(app)
+
   platform.configureApp()
   hardenWebContents(app)
 
@@ -34,7 +42,7 @@ if (!app.requestSingleInstanceLock()) {
       if (openWhenReady) controller.openSettings()
     })
     .catch((error: unknown) => {
-      console.error('Opstart fejlede', error)
+      log.error('Opstart fejlede', error)
       app.exit(1)
     })
 }

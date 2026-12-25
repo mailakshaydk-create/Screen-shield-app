@@ -1,4 +1,5 @@
 import { shell, type App, type Session } from 'electron'
+import { log } from './diagnostics/logger'
 
 /** Kun almindelige https-adresser må forlade appen. Aldrig file:, javascript: eller andre protokoller. */
 export function isSafeExternalUrl(value: unknown): value is string {
@@ -13,10 +14,10 @@ export function isSafeExternalUrl(value: unknown): value is string {
 
 export function openExternalLink(url: string): void {
   if (!isSafeExternalUrl(url)) {
-    console.warn('Afviste et usikkert link')
+    log.warn('Afviste et usikkert link')
     return
   }
-  shell.openExternal(url).catch((error: unknown) => console.error('Kunne ikke åbne linket', error))
+  shell.openExternal(url).catch((error: unknown) => log.error('Kunne ikke åbne linket', error))
 }
 
 /** Gælder alle vinduer: ingen popups, navigation, indlejrede sider eller browser-tilladelser. */

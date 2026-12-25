@@ -1,5 +1,6 @@
 import { BrowserWindow, screen, type Display, type WebContents } from 'electron'
 import type { OverlayState } from '@shared/types'
+import { log } from '../diagnostics/logger'
 import type { PlatformAdapter } from '../platform'
 import { loadView, secureWebPreferences } from './load-view'
 
@@ -139,7 +140,7 @@ export class OverlayManager {
       this.onCloseRequest()
     })
     win.webContents.on('render-process-gone', (_event, details) => {
-      console.error('Overlay gik ned og genindlæses', details.reason)
+      log.error('Overlay gik ned og genindlæses', { reason: details.reason, exitCode: details.exitCode })
       setTimeout(() => {
         if (win.isDestroyed()) return
         void loadView(win, 'overlay')

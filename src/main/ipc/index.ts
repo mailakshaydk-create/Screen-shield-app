@@ -2,6 +2,7 @@ import { ipcMain, type IpcMainInvokeEvent } from 'electron'
 import { isLanguagePreference } from '@shared/i18n'
 import type { InvokeChannel, InvokeMap } from '@shared/ipc'
 import type { Controller } from '../controller'
+import { log } from '../diagnostics/logger'
 import {
   isAppearancePatch,
   isBoolean,
@@ -46,7 +47,7 @@ export function registerIpc(controller: Controller): void {
 
   /** Et ugyldigt kald ændrer intet og vælter intet, men kan ses i loggen. */
   const reject = <R>(channel: InvokeChannel, result: R): R => {
-    console.warn(`Ugyldige data afvist: ${channel}`)
+    log.warn(`Ugyldige data afvist: ${channel}`)
     return result
   }
 
@@ -100,6 +101,8 @@ export function registerIpc(controller: Controller): void {
       ? controller.setLoginItem(enabled)
       : reject('settings:set-login-item', controller.snapshot().loginItem)
   )
+  settings('settings:copy-diagnostics', () => controller.copyDiagnostics())
+  settings('settings:open-logs', () => controller.openLogs())
   settings('settings:open-os-focus', () => controller.openOsFocusSettings())
   settings('settings:activate-license', (_, key) =>
     isLicenseKey(key)

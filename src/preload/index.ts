@@ -32,6 +32,8 @@ const api: ScreenShieldApi = {
     captureHotkey: call('settings:capture-hotkey'),
     setSilentMode: call('settings:set-silent-mode'),
     setLoginItem: call('settings:set-login-item'),
+    copyDiagnostics: call('settings:copy-diagnostics'),
+    openLogs: call('settings:open-logs'),
     openOsFocus: call('settings:open-os-focus'),
     activateLicense: call('settings:activate-license'),
     deactivateLicense: call('settings:deactivate-license'),

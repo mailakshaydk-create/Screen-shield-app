@@ -43,6 +43,9 @@ const fake = vi.hoisted(() => {
     login: { openAtLogin: false } as Record<string, unknown>,
     loginCalls: [] as unknown[],
     opened: [] as string[],
+    copied: '',
+    openedPaths: [] as string[],
+    openPathError: '',
     displays: [] as { id: number; bounds: Rect }[],
     windows: [] as FakeWindow[],
     handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
@@ -119,6 +122,7 @@ vi.mock('electron', () => {
       }
     }),
     BrowserWindow,
+    clipboard: { writeText: (text: string) => void (state.copied = text) },
     globalShortcut: {
       register: (key: string, press: () => void) =>
         !state.taken.includes(key) && !!state.shortcuts.set(key, press),
@@ -146,7 +150,13 @@ vi.mock('electron', () => {
         setDevicePermissionHandler: () => undefined
       }
     },
-    shell: { openExternal: async (url: string) => void state.opened.push(url) },
+    shell: {
+      openExternal: async (url: string) => void state.opened.push(url),
+      openPath: async (path: string) => {
+        state.openedPaths.push(path)
+        return state.openPathError
+      }
+    },
     Tray: class {
       constructor() {
         state.trays++
@@ -211,6 +221,12 @@ function savePro(settings: object = {}): void {
 }
 const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status })
 
+/** Appen lytter på hele processen. Testværktøjets egne lyttere skal blive. */
+const runnerListeners = new Set<unknown>([
+  ...process.listeners('uncaughtException'),
+  ...process.listeners('unhandledRejection')
+])
+
 beforeEach(() => {
   vi.useFakeTimers()
   vi.resetModules()
@@ -233,11 +249,19 @@ beforeEach(() => {
     login: { openAtLogin: false },
     loginCalls: [],
     opened: [],
+    copied: '',
+    openedPaths: [],
+    openPathError: '',
     displays: [MAIN],
     windows: []
   })
 })
 afterEach(() => {
+  for (const event of ['uncaughtException', 'unhandledRejection'] as const) {
+    for (const listener of process.listeners(event as 'uncaughtException')) {
+      if (!runnerListeners.has(listener)) process.off(event, listener)
+    }
+  }
   vi.useRealTimers()
   vi.unstubAllEnvs()
   vi.restoreAllMocks()
@@ -562,6 +586,74 @@ describe('afslutning', () => {
     state.app.emit('window-all-closed')
     expect(state.app.listeners.get('window-all-closed')?.size).toBe(1)
     expect(state.quits).toBe(0)
+  })
+})
+
+describe('diagnostik', () => {
+  const logText = () => readFileSync(join(state.userData, 'logs/screenshield.log'), 'utf8')
+
+  it('kopierer system, skærme, sprog og log uden følsomme data', async () => {
+    savePro({ language: 'da', appearance: { style: 'pattern', customLabel: 'Fyringsrunde' } })
+    state.displays = [MAIN, EXTERNAL]
+    await start()
+    const win = await openSettings()
+    state.app.emit('web-contents-created', {}, win.webContents)
+    // Fejl, der citerer nøglen og teksten, som en uheldig fremtidig fejl kunne gøre.
+    win.webContents.emit('console-message', {
+      level: 'error',
+      message: 'Fejl ved Fyringsrunde og NØGLE-1234\n<div>Fyringsrunde</div>',
+      lineNumber: 7,
+      sourceId: 'file:///C:/Users/Jens/settings.js'
+    })
+    expect(await invoke(win, 'settings:copy-diagnostics')).toBe(true)
+    for (const expected of [
+      'App: 1.0.0',
+      'System: other ',
+      `Node: ${process.versions.node}`,
+      'Displays: 2',
+      'Language: da (da)',
+      'Plan: pro',
+      'Appen starter',
+      '(settings.js:7)'
+    ]) {
+      expect(state.copied).toContain(expected)
+    }
+    for (const text of [state.copied, logText()]) {
+      for (const secret of ['Fyringsrunde', 'NØGLE', '1234', 'ab12cd34', 'Jens', '<div>']) {
+        expect(text).not.toContain(secret)
+      }
+    }
+  })
+  it('lækker ikke nøglen fra en ødelagt licensfil', async () => {
+    writeFileSync(join(state.userData, 'license.json'), 'HEMMELIG')
+    await start()
+    expect(logText()).toContain('license.json er ødelagt')
+    expect(logText()).not.toContain('HEMMELIG')
+  })
+  it('gemmer ventende ændringer og kører videre efter en uventet fejl', async () => {
+    await start()
+    const win = await openSettings()
+    await invoke(win, 'settings:set-appearance', { tintStrength: 42 })
+    const added = process.listeners('uncaughtException').filter((l) => !runnerListeners.has(l))
+    expect(added).toHaveLength(1)
+    added[0]?.(new Error('uheld'), 'uncaughtException')
+    expect(readFileSync(join(state.userData, 'settings.json'), 'utf8')).toContain('"tintStrength": 42')
+    expect(logText()).toContain('Uventet fejl Error: uheld')
+    expect(state.quits).toBe(0)
+  })
+  it('åbner logmappen og melder, hvis det ikke kan lade sig gøre', async () => {
+    await start()
+    const win = await openSettings()
+    expect(await invoke(win, 'settings:open-logs')).toBe(true)
+    expect(state.openedPaths).toEqual([join(state.userData, 'logs')])
+    state.openPathError = 'Ingen adgang'
+    expect(await invoke(win, 'settings:open-logs')).toBe(false)
+    await expect(invoke(overlayOn(MAIN), 'settings:copy-diagnostics')).rejects.toThrow('Afvist')
+  })
+  it('skriver ikke i loggen fra den ekstra proces', async () => {
+    state.lock = false
+    await start()
+    expect(() => logText()).toThrow()
   })
 })
 

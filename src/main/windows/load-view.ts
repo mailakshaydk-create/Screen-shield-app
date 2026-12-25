@@ -1,5 +1,6 @@
 import { join } from 'node:path'
 import type { BrowserWindow, WebPreferences } from 'electron'
+import { log } from '../diagnostics/logger'
 
 export const secureWebPreferences: WebPreferences = {
   preload: join(__dirname, '../preload/index.js'),
@@ -16,6 +17,6 @@ export async function loadView(win: BrowserWindow, view: 'overlay' | 'settings')
     else await win.loadFile(join(__dirname, `../renderer/${view}.html`))
   } catch (error) {
     // Rammer også, når vinduet lukkes under indlæsning.
-    if (!win.isDestroyed()) console.error(`Kunne ikke indlæse ${view}`, error)
+    if (!win.isDestroyed()) log.error(`Kunne ikke indlæse ${view}`, error)
   }
 }

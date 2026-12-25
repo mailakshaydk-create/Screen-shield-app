@@ -1,5 +1,6 @@
 import { isValidAccelerator } from '@shared/accelerator'
 import type { HotkeyChangeResult, HotkeyStatus } from '@shared/types'
+import { log } from './diagnostics/logger'
 
 /** Den del af Electrons globalShortcut, vi bruger. Gør klassen testbar uden Electron. */
 export interface ShortcutRegistry {
@@ -62,7 +63,7 @@ export class HotkeyManager {
     try {
       return this.registry.register(accelerator, this.onPress)
     } catch (error) {
-      console.error(`Genvejen ${accelerator} blev afvist`, error)
+      log.error(`Genvejen ${accelerator} blev afvist`, error)
       return false
     }
   }

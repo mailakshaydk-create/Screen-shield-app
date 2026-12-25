@@ -80,7 +80,7 @@ describe('overlay', () => {
 })
 
 describe('indstillinger', () => {
-  it('viser alle seks afsnit', () => {
+  it('viser alle syv afsnit', () => {
     const html = settings()
     for (const { title } of [
       t.settings.language,
@@ -88,7 +88,8 @@ describe('indstillinger', () => {
       t.settings.appearance,
       t.settings.silent,
       t.settings.startup,
-      t.settings.license
+      t.settings.license,
+      t.settings.diagnostics
     ]) {
       expect(html).toContain(title)
     }
@@ -123,6 +124,12 @@ describe('indstillinger', () => {
     expect(html).not.toContain(t.settings.license.upgradeTitle)
     expect(html).toContain('ScreenShield macos ab12')
     expect(html).toContain('op til 3 enheder')
+  })
+  it.each(['da', 'en'] as const)('viser knapperne til fejlfinding på %s', (locale) => {
+    const text = textsFor(locale).settings.diagnostics
+    const html = settings({ locale })
+    expect(html).toContain(text.copy)
+    expect(html).toContain(text.openLogs)
   })
   it('viser Start ved login efter systemets status', () => {
     const text = t.settings.startup

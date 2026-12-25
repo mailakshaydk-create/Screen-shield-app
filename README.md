@@ -57,6 +57,24 @@ src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/)
 så appen starter altid uden skjolde. Er en fil ødelagt, gemmes den som `.corrupt`, og appen bruger standardværdier.
 **Start ved login** gemmes ikke i appen, men læses fra systemet. Kontakten virker kun i en pakket app.
 
+## Diagnostik og log
+
+Appen skriver hændelser og fejl til `logs/screenshield.log` i datamappen ovenfor. Ved 1 MB omdøbes filen til
+`screenshield.old.log`, så der højst er to filer. Alt bliver på computeren, og intet sendes automatisk.
+
+En kunde kan hjælpe med fejlfinding under **Indstillinger, Hjælp til fejlfinding**: *Kopiér diagnostik* lægger
+version, system, antal skærme, sprog, plan og de seneste 100 loglinjer i udklipsholderen. *Åbn logmappen* viser filerne.
+
+Loggen må aldrig indeholde skærmindhold, skjoldtekster, licensnøgler eller persondata. Regler for ny kode:
+
+- Brug `log.info`, `log.warn` og `log.error` fra `src/main/diagnostics/logger.ts`, ikke `console`
+- Skriv en fast sætning og kun tekniske felter. Log aldrig noget, brugeren har skrevet
+- `sanitize.ts` er et ekstra værn. Det fjerner nøgler, mails, IP-adresser, brugernavne i stier og den aktuelle
+  licensnøgle og skjoldtekst, men kan ikke genkende al fritekst
+
+Efter en uventet fejl logger appen fejlen, gemmer ventende ændringer og kører videre, så skjoldene ikke forsvinder
+midt i en skærmdeling.
+
 ## Sprog
 
 Appen findes på dansk og engelsk. Sproget vælges i indstillingerne og skifter med det samme uden genstart.
@@ -158,6 +176,9 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] `--dev-pro` giver ikke Pro i den pakkede app
 - [ ] Start ved login er slået fra fra start. Slå det til, log ud og ind: appen kører uden vindue. Slå det fra igen.
       Prøv også at ændre det i systemets egne indstillinger, og se, at kontakten følger med
+- [ ] Kopiér diagnostik, og sæt den ind i en teksteditor: version, system og antal skærme passer, og hverken egen
+      skjoldtekst, licensnøgle eller dit brugernavn er med
+- [ ] Åbn logmappen viser mappen i Finder og Stifinder
 - [ ] Windows: en opdatering beholder Start ved login, og en afinstallation fjerner det fra Jobliste
 
 ## Forstyr ikke

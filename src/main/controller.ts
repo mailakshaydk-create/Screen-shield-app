@@ -1,5 +1,5 @@
 import { join } from 'node:path'
-import { app, globalShortcut, nativeTheme, net, screen, type Display } from 'electron'
+import { app, clipboard, globalShortcut, nativeTheme, net, screen, shell, type Display } from 'electron'
 import { defaultHotkey, formatAccelerator } from '@shared/accelerator'
 import { resolveLocale, textsFor, type Texts } from '@shared/i18n'
 import { allowedPatch, appearanceForPlan } from '@shared/plans'
@@ -20,6 +20,8 @@ import type {
   SettingsSnapshot
 } from '@shared/types'
 import { installAppMenu } from './app-menu'
+import { log } from './diagnostics/logger'
+import { buildReport } from './diagnostics/report'
 import { HotkeyManager } from './hotkey-manager'
 import { JsonStore } from './json-store'
 import { createLicenseProvider } from './license/create-provider'
@@ -96,7 +98,9 @@ export class Controller {
   }
 
   start(): void {
+    log.protect(() => [this.settings.appearance.customLabel, ...this.license.secrets])
     this.syncDisplays()
+    this.logDisplays('Skærme ved start')
     screen.on('display-added', this.onDisplayChange)
     screen.on('display-removed', this.onDisplayChange)
     screen.on('display-metrics-changed', this.onDisplayChange)
@@ -104,6 +108,7 @@ export class Controller {
     this.loginItem = platform.loginItem.getStatus()
 
     if (!this.hotkey.activate()) {
+      log.warn('Genvejstasten er optaget af en anden app')
       this.notifier.show(
         this.texts.notifications.hotkeyConflictTitle,
         this.texts.notifications.hotkeyConflictBody(this.hotkeyLabel)
@@ -123,6 +128,7 @@ export class Controller {
   stop(): void {
     if (this.quitting) return
     this.quitting = true
+    log.info('Appen afsluttes')
     clearInterval(this.licenseTimer)
     clearTimeout(this.settleTimer)
     screen.off('display-added', this.onDisplayChange)
@@ -222,7 +228,10 @@ export class Controller {
   setHotkey(accelerator: string): HotkeyChangeResult {
     const result = this.hotkey.change(accelerator)
     if (result === 'ok') this.saveSettings({ hotkey: accelerator })
-    else this.refresh()
+    else {
+      log.warn('Ny genvejstast afvist', { result })
+      this.refresh()
+    }
     return result
   }
 
@@ -242,6 +251,33 @@ export class Controller {
     this.loginItem = platform.loginItem.setEnabled(enabled)
     this.refresh()
     return this.loginItem
+  }
+
+  // Diagnostik
+
+  /** Efter en uventet fejl: skriver ændringer, der ellers ville vente et øjeblik. */
+  saveNow(): void {
+    this.settingsStore.flush()
+  }
+
+  copyDiagnostics(): boolean {
+    try {
+      const report = { snapshot: this.snapshot(), packaged: app.isPackaged, displays: this.displays.length }
+      clipboard.writeText(buildReport(report))
+      return true
+    } catch (error) {
+      log.error('Kunne ikke kopiere diagnostik', error)
+      return false
+    }
+  }
+
+  async openLogs(): Promise<boolean> {
+    if (!log.directory) return false
+    // Skriver først, så mappen findes, også hvis brugeren har slettet den.
+    log.info('Logmappen åbnes')
+    const problem = await shell.openPath(log.directory)
+    if (problem) log.error('Kunne ikke åbne logmappen', { problem })
+    return problem === ''
   }
 
   openOsFocusSettings(): Promise<void> {
@@ -331,7 +367,24 @@ export class Controller {
   private readonly onDisplayChange = (): void => {
     this.syncDisplays()
     clearTimeout(this.settleTimer)
-    this.settleTimer = setTimeout(() => this.syncDisplays(), DISPLAY_SETTLE_MS)
+    this.settleTimer = setTimeout(() => {
+      this.syncDisplays()
+      this.logDisplays('Skærmene er ændret')
+    }, DISPLAY_SETTLE_MS)
+  }
+
+  private logDisplays(message: string): void {
+    log.info(message, {
+      antal: this.displays.length,
+      skærme: this.displays.map(({ bounds, scaleFactor, rotation }) => ({
+        x: bounds.x,
+        y: bounds.y,
+        width: bounds.width,
+        height: bounds.height,
+        scaleFactor,
+        rotation
+      }))
+    })
   }
 
   private syncDisplays(): void {

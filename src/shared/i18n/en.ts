@@ -167,6 +167,16 @@ export const en: Texts = {
         busy: 'Wait for the current license action to finish.'
       }
     },
+    diagnostics: {
+      title: 'Troubleshooting',
+      description:
+        'Copy details about the app, your system and recent events, and send them to support. Screen content, shield text and license keys aren’t included. Nothing is sent automatically.',
+      copy: 'Copy diagnostics',
+      openLogs: 'Open log folder',
+      copied: 'Diagnostics copied. Paste them into an email to support.',
+      copyFailed: 'Diagnostics couldn’t be copied. Open the log folder instead.',
+      openFailed: 'The log folder couldn’t be opened.'
+    },
     version: (version) => `Version ${version}`
   }
 }

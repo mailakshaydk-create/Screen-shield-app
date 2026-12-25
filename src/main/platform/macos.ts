@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { app, nativeTheme, shell } from 'electron'
 import { FOCUS_SHORTCUTS } from '@shared/constants'
+import { log } from '../diagnostics/logger'
 import { createLoginItem } from './login-item'
 import type { FocusAdapter, PlatformAdapter } from './types'
 
@@ -30,7 +31,7 @@ const focus: FocusAdapter = {
       await run(SHORTCUTS_CLI, ['run', name], { timeout: 20_000 })
       return 'applied'
     } catch (error) {
-      console.error('Fokus-genvejen fejlede', error)
+      log.error('Fokus-genvejen fejlede', error)
       return 'failed'
     }
   },

@@ -2,6 +2,7 @@ import { textsFor } from '@shared/i18n'
 import type { SettingsSnapshot } from '@shared/types'
 import type { ScreenShieldApi } from '../../preload/api'
 import { AppearanceSection } from './appearance-section'
+import { DiagnosticsSection } from './diagnostics-section'
 import { HotkeySection } from './hotkey-section'
 import { LanguageSection } from './language-section'
 import { LicenseSection } from './license-section'
@@ -24,6 +25,7 @@ export function SettingsView(props: SettingsProps) {
       <SilentSection {...props} />
       <StartupSection {...props} />
       <LicenseSection {...props} />
+      <DiagnosticsSection {...props} />
       <p className="text-muted">{text.version(props.snapshot.version)}</p>
     </main>
   )

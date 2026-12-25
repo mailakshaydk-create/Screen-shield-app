@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto'
 import type { LicenseActionResult, LicenseView, Plan } from '@shared/types'
+import { log } from '../diagnostics/logger'
 import { LicenseProviderError, type LicenseProvider } from './provider'
 
 const DAY = 24 * 60 * 60 * 1000
@@ -72,6 +73,12 @@ export class LicenseService {
     }
   }
 
+  /** Værdier, der aldrig må stå i loggen. */
+  get secrets(): string[] {
+    const { record } = this
+    return record ? [record.key, record.activationId, record.deviceName] : []
+  }
+
   activate(rawKey: string): Promise<LicenseActionResult> {
     return this.exclusive(async () => {
       const key = rawKey.trim()
@@ -130,6 +137,9 @@ export class LicenseService {
   }
 
   private setRecord(record: LicenseRecord | null): void {
+    if (record?.state !== this.record?.state) {
+      log.info('Licensens status er ændret', { status: record?.state ?? 'ingen' })
+    }
     this.record = record
     this.deps.store.save(record)
     this.deps.onChange()
@@ -143,8 +153,11 @@ export class LicenseService {
     try {
       return await action()
     } catch (error) {
-      if (error instanceof LicenseProviderError) return { ok: false, error: error.code }
-      console.error('Licensfejl', error)
+      if (error instanceof LicenseProviderError) {
+        log.warn('Licensserveren kunne ikke bruges', { code: error.code, reason: error.message })
+        return { ok: false, error: error.code }
+      }
+      log.error('Licensfejl', error)
       return { ok: false, error: 'unavailable' }
     } finally {
       this.busy = false
