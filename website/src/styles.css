@@ -1,0 +1,46 @@
+@import '@fontsource-variable/schibsted-grotesk';
+@import 'tailwindcss';
+
+@theme {
+  --font-sans: 'Schibsted Grotesk Variable', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --color-canvas: #f5f8f8;
+  --color-frost: #e6ecee;
+  --color-line: #cdd8db;
+  --color-ink: #16262c;
+  --color-muted: #4b5e66;
+  --color-teal: #0b4b56;
+  --color-deep: #083a43;
+  --color-signal: #ffb224;
+  --color-signal-strong: #ffc55c;
+}
+
+@layer base {
+  html {
+    scroll-padding-top: 6rem;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      @apply scroll-smooth;
+    }
+  }
+  body {
+    @apply bg-canvas font-sans text-ink antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply text-balance;
+  }
+  :focus-visible {
+    @apply outline-3 outline-offset-3 outline-teal;
+  }
+  .on-dark :focus-visible,
+  .on-dark:focus-visible {
+    @apply outline-signal;
+  }
+}
+
+/* Samme farver som appens Solid-stil med standardtoning: helt dækkende, uden gennemsigtighed. */
+@utility shield {
+  background: linear-gradient(160deg, #c0cfd3, #b4c5ca 45%, #a2b1b6);
+}
