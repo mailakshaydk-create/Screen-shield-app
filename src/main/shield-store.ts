@@ -4,19 +4,28 @@ import { clampRect } from '@shared/geometry'
 import { PLAN_RULES } from '@shared/plans'
 import type { CreateShieldResult, Plan, Rect, Shield, Size } from '@shared/types'
 
+interface DisplayShields {
+  bounds: Size
+  /** Som brugeren placerede dem. De tilpasses først skærmen, når de læses. */
+  placed: Shield[]
+}
+
 /**
  * Skjolde pr. skærm, i DIP relativt til skærmens øverste venstre hjørne.
  * Skjolde på en frakoblet skærm beholdes, så de er der igen, når skærmen kommer tilbage.
  */
 export class ShieldStore {
-  private readonly byDisplay = new Map<number, Shield[]>()
+  private readonly byDisplay = new Map<number, DisplayShields>()
 
+  /** Altid inden for skærmen. Får skærmen sin gamle størrelse igen, gør skjoldene det også. */
   list(displayId: number): Shield[] {
-    return this.byDisplay.get(displayId) ?? []
+    const entry = this.byDisplay.get(displayId)
+    if (!entry) return []
+    return entry.placed.map((s) => ({ id: s.id, ...clampRect(s, entry.bounds, MIN_SHIELD_SIZE) }))
   }
 
   count(displayIds: readonly number[]): number {
-    return displayIds.reduce((sum, id) => sum + this.list(id).length, 0)
+    return displayIds.reduce((sum, id) => sum + (this.byDisplay.get(id)?.placed.length ?? 0), 0)
   }
 
   /** Et planskifte fjerner aldrig skjolde: det kunne afsløre indhold midt i en deling. */
@@ -33,37 +42,47 @@ export class ShieldStore {
   ): CreateShieldResult {
     if (!this.canAdd(plan, connected)) return 'limit'
     if (rect.width <= 0 || rect.height <= 0) return 'invalid'
+    this.dropDisconnected(plan, connected)
     const shield = { id: randomUUID(), ...clampRect(rect, bounds, MIN_SHIELD_SIZE) }
-    this.byDisplay.set(displayId, [...this.list(displayId), shield])
+    this.byDisplay.set(displayId, { bounds, placed: [...this.placed(displayId), shield] })
     return 'ok'
   }
 
   update(displayId: number, id: string, rect: Rect, bounds: Size): boolean {
-    const shields = this.list(displayId)
-    if (!shields.some((s) => s.id === id)) return false
-    this.byDisplay.set(
-      displayId,
-      shields.map((s) => (s.id === id ? { id, ...clampRect(rect, bounds, MIN_SHIELD_SIZE) } : s))
-    )
+    const placed = this.placed(displayId)
+    if (!placed.some((s) => s.id === id)) return false
+    this.byDisplay.set(displayId, {
+      bounds,
+      placed: placed.map((s) => (s.id === id ? { id, ...clampRect(rect, bounds, MIN_SHIELD_SIZE) } : s))
+    })
     return true
   }
 
   remove(displayId: number, id: string): void {
-    this.byDisplay.set(
-      displayId,
-      this.list(displayId).filter((s) => s.id !== id)
-    )
+    const entry = this.byDisplay.get(displayId)
+    if (entry) entry.placed = entry.placed.filter((s) => s.id !== id)
   }
 
   clear(): void {
     this.byDisplay.clear()
   }
 
-  /** Kaldes, når en skærm skifter opløsning eller skalering. */
-  fitTo(displayId: number, bounds: Size): void {
-    this.byDisplay.set(
-      displayId,
-      this.list(displayId).map((s) => ({ id: s.id, ...clampRect(s, bounds, MIN_SHIELD_SIZE) }))
-    )
+  /** Kaldes, når en skærm er tilsluttet, roteret eller har skiftet opløsning eller skalering. */
+  fitTo(displayId: number, { width, height }: Size): void {
+    const entry = this.byDisplay.get(displayId)
+    if (entry) entry.bounds = { width, height }
+  }
+
+  private placed(displayId: number): Shield[] {
+    return this.byDisplay.get(displayId)?.placed ?? []
+  }
+
+  /**
+   * Et skjold på en frakoblet skærm spærrer ikke for et nyt. Men så viger det for det nye,
+   * ellers ville planens grænse være overskredet, når skærmen kommer tilbage.
+   */
+  private dropDisconnected(plan: Plan, connected: readonly number[]): void {
+    if (this.count([...this.byDisplay.keys()]) < PLAN_RULES[plan].maxShields) return
+    for (const id of this.byDisplay.keys()) if (!connected.includes(id)) this.byDisplay.delete(id)
   }
 }

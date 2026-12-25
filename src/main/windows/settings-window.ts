@@ -39,16 +39,23 @@ export class SettingsWindow {
     win.once('ready-to-show', () => win.show())
     win.on('focus', this.hooks.onFocus)
     win.on('blur', this.hooks.onInactive)
-    win.webContents.on('render-process-gone', this.hooks.onInactive)
+    win.webContents.on('render-process-gone', (_event, details) => {
+      if (details.reason === 'clean-exit') return
+      // Et vindue uden side er tomt for altid. Når det lukkes, laver næste åbning et nyt.
+      console.error('Indstillingsvinduet gik ned', details.reason)
+      setImmediate(() => {
+        if (!win.isDestroyed()) win.destroy()
+      })
+    })
     win.on('closed', () => {
-      this.win = null
+      if (this.win === win) this.win = null
       this.hooks.onInactive()
     })
     void loadView(win, 'settings')
   }
 
   send(snapshot: SettingsSnapshot): void {
-    this.win?.webContents.send('settings:snapshot', snapshot)
+    if (this.win && !this.win.isDestroyed()) this.win.webContents.send('settings:snapshot', snapshot)
   }
 
   owns(contents: WebContents): boolean {

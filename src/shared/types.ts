@@ -53,6 +53,13 @@ export type NativeBlurSupport =
 export type OsFocusStatus = 'ready' | 'needs-setup' | 'unsupported'
 export type OsFocusResult = 'applied' | 'not-applied' | 'failed'
 
+/**
+ * Start ved login, som systemet melder den.
+ * needs-approval: macOS venter på, at brugeren godkender appen i Systemindstillinger.
+ * unsupported: udvikling eller et system uden understøttelse.
+ */
+export type LoginItemStatus = 'on' | 'off' | 'needs-approval' | 'unsupported'
+
 export interface HotkeyStatus {
   accelerator: string
   registered: boolean
@@ -116,6 +123,7 @@ export interface SettingsSnapshot {
   platform: PlatformId
   nativeBlur: NativeBlurSupport
   osFocus: OsFocusStatus
+  loginItem: LoginItemStatus
   version: string
 }
 

@@ -1,5 +1,6 @@
 import type { BrowserWindow, BrowserWindowConstructorOptions } from 'electron'
 import type { NativeBlurSupport, OsFocusResult, OsFocusStatus, PlatformId } from '@shared/types'
+import type { LoginItemAdapter } from './login-item'
 
 export interface FocusAdapter {
   getStatus(): Promise<OsFocusStatus>
@@ -12,6 +13,7 @@ export interface FocusAdapter {
 export interface PlatformAdapter {
   readonly id: PlatformId
   readonly focus: FocusAdapter
+  readonly loginItem: LoginItemAdapter
   /** Filnavn i resources/. */
   readonly trayIcon: string
   configureApp(): void

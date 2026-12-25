@@ -10,6 +10,7 @@ import type {
   HotkeyChangeResult,
   LanguagePreference,
   LicenseActionResult,
+  LoginItemStatus,
   Locale,
   OsFocusResult,
   OsFocusStatus,
@@ -33,6 +34,8 @@ import { OverlayManager } from './windows/overlay-manager'
 import { SettingsWindow } from './windows/settings-window'
 
 const LICENSE_CHECK_INTERVAL_MS = 6 * 60 * 60 * 1000
+/** Systemet melder ofte en skærm, før dens størrelse og skalering er faldet på plads. */
+const DISPLAY_SETTLE_MS = 1000
 
 /** Ejer appens tilstand. Vinduer, tray og IPC læser og ændrer den kun herigennem. */
 export class Controller {
@@ -45,6 +48,9 @@ export class Controller {
   private visible = true
   private quitting = false
   private osFocus: OsFocusStatus = 'unsupported'
+  private loginItem: LoginItemStatus = 'unsupported'
+  private settleTimer: NodeJS.Timeout | undefined
+  private licenseTimer: NodeJS.Timeout | undefined
 
   private readonly hotkey: HotkeyManager
   private readonly license: LicenseService
@@ -77,7 +83,7 @@ export class Controller {
     })
     this.hotkey = new HotkeyManager(globalShortcut, this.settings.hotkey, () => this.toggleEdit())
     this.settingsWindow = new SettingsWindow({
-      onFocus: () => void this.refreshOsFocus(),
+      onFocus: () => void this.refreshSystemStatus(),
       onInactive: () => this.captureHotkey(false)
     })
     this.tray = new AppTray(platform.trayIcon, {
@@ -91,10 +97,11 @@ export class Controller {
 
   start(): void {
     this.syncDisplays()
-    screen.on('display-added', () => this.syncDisplays())
-    screen.on('display-removed', () => this.syncDisplays())
-    screen.on('display-metrics-changed', () => this.syncDisplays())
-    nativeTheme.on('updated', () => this.refresh())
+    screen.on('display-added', this.onDisplayChange)
+    screen.on('display-removed', this.onDisplayChange)
+    screen.on('display-metrics-changed', this.onDisplayChange)
+    nativeTheme.on('updated', this.refresh)
+    this.loginItem = platform.loginItem.getStatus()
 
     if (!this.hotkey.activate()) {
       this.notifier.show(
@@ -105,7 +112,7 @@ export class Controller {
     this.refresh()
 
     void this.license.revalidate(true)
-    setInterval(() => {
+    this.licenseTimer = setInterval(() => {
       void this.license.revalidate()
       // Opdaterer også planen, når offline-perioden udløber.
       this.refresh()
@@ -114,10 +121,19 @@ export class Controller {
 
   /** Vinduerne nedlægges samlet, så ingen sen opdatering rammer et lukket vindue. */
   stop(): void {
+    if (this.quitting) return
     this.quitting = true
+    clearInterval(this.licenseTimer)
+    clearTimeout(this.settleTimer)
+    screen.off('display-added', this.onDisplayChange)
+    screen.off('display-removed', this.onDisplayChange)
+    screen.off('display-metrics-changed', this.onDisplayChange)
+    nativeTheme.off('updated', this.refresh)
     globalShortcut.unregisterAll()
+    this.settingsStore.flush()
     this.overlays.destroy()
     this.blur.sync([])
+    this.tray.destroy()
   }
 
   // Redigering og synlighed
@@ -127,7 +143,7 @@ export class Controller {
   }
 
   setEditing(editing: boolean): void {
-    if (editing === this.editing) return
+    if (editing === this.editing || this.quitting) return
     this.editing = editing
     if (editing) {
       this.visible = true
@@ -182,6 +198,7 @@ export class Controller {
   // Indstillinger
 
   openSettings(): void {
+    if (this.quitting) return
     // Overlayet ligger over alt andet i redigering og ville dække vinduet.
     this.setEditing(false)
     this.hotkey.activate()
@@ -198,7 +215,8 @@ export class Controller {
 
   setAppearance(patch: Partial<Appearance>): void {
     const allowed = allowedPatch(patch, this.license.plan)
-    this.saveSettings({ appearance: mergeAppearance(this.settings.appearance, allowed) })
+    // Farve og toning kommer mange gange i sekundet, mens de trækkes.
+    this.saveSettings({ appearance: mergeAppearance(this.settings.appearance, allowed) }, 'soon')
   }
 
   setHotkey(accelerator: string): HotkeyChangeResult {
@@ -218,6 +236,12 @@ export class Controller {
   async setSilentMode(enabled: boolean): Promise<OsFocusResult> {
     this.saveSettings({ silentMode: enabled })
     return platform.focus.setEnabled(enabled)
+  }
+
+  setLoginItem(enabled: boolean): LoginItemStatus {
+    this.loginItem = platform.loginItem.setEnabled(enabled)
+    this.refresh()
+    return this.loginItem
   }
 
   openOsFocusSettings(): Promise<void> {
@@ -263,6 +287,7 @@ export class Controller {
       platform: platform.id,
       nativeBlur: platform.nativeBlurSupport(),
       osFocus: this.osFocus,
+      loginItem: this.loginItem,
       version: app.getVersion()
     }
   }
@@ -288,15 +313,25 @@ export class Controller {
     return this.displays.map((d) => d.id)
   }
 
-  private saveSettings(patch: Partial<Settings>): void {
+  private saveSettings(patch: Partial<Settings>, when: 'now' | 'soon' = 'now'): void {
     this.settings = { ...this.settings, ...patch }
-    this.settingsStore.save(this.settings)
+    if (when === 'soon') this.settingsStore.saveSoon(this.settings)
+    else this.settingsStore.save(this.settings)
     this.refresh()
   }
 
-  private async refreshOsFocus(): Promise<void> {
+  /** Begge dele kan være ændret i systemets indstillinger, siden vinduet sidst var fremme. */
+  private async refreshSystemStatus(): Promise<void> {
+    this.loginItem = platform.loginItem.getStatus()
+    this.settingsWindow.send(this.snapshot())
     this.osFocus = await platform.focus.getStatus()
     this.settingsWindow.send(this.snapshot())
+  }
+
+  private readonly onDisplayChange = (): void => {
+    this.syncDisplays()
+    clearTimeout(this.settleTimer)
+    this.settleTimer = setTimeout(() => this.syncDisplays(), DISPLAY_SETTLE_MS)
   }
 
   private syncDisplays(): void {
@@ -307,7 +342,7 @@ export class Controller {
     this.refresh()
   }
 
-  private refresh(): void {
+  private readonly refresh = (): void => {
     if (this.quitting) return
     this.refreshOverlays()
     this.tray.update(this.texts, {

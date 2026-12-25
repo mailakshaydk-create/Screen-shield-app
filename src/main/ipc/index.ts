@@ -1,8 +1,15 @@
 import { ipcMain, type IpcMainInvokeEvent } from 'electron'
-import { isRect } from '@shared/geometry'
 import { isLanguagePreference } from '@shared/i18n'
 import type { InvokeChannel, InvokeMap } from '@shared/ipc'
 import type { Controller } from '../controller'
+import {
+  isAppearancePatch,
+  isBoolean,
+  isHotkey,
+  isLicenseKey,
+  isShieldId,
+  isShieldRect
+} from './validate'
 
 type Handler<C extends InvokeChannel, Context> = (
   context: Context,
@@ -37,30 +44,67 @@ export function registerIpc(controller: Controller): void {
     })
   }
 
+  /** Et ugyldigt kald ændrer intet og vælter intet, men kan ses i loggen. */
+  const reject = <R>(channel: InvokeChannel, result: R): R => {
+    console.warn(`Ugyldige data afvist: ${channel}`)
+    return result
+  }
+
   overlay('overlay:get-state', (displayId) => controller.overlayState(displayId))
   overlay('overlay:create-shield', (displayId, rect) =>
-    isRect(rect) ? controller.createShield(displayId, rect) : 'invalid'
+    isShieldRect(rect)
+      ? controller.createShield(displayId, rect)
+      : reject('overlay:create-shield', 'invalid')
   )
-  overlay('overlay:update-shield', (displayId, id, rect) => {
-    if (typeof id === 'string' && isRect(rect)) controller.updateShield(displayId, id, rect)
-  })
-  overlay('overlay:remove-shield', (displayId, id) => {
-    if (typeof id === 'string') controller.removeShield(displayId, id)
-  })
+  overlay('overlay:update-shield', (displayId, id, rect) =>
+    isShieldId(id) && isShieldRect(rect)
+      ? controller.updateShield(displayId, id, rect)
+      : reject('overlay:update-shield', undefined)
+  )
+  overlay('overlay:remove-shield', (displayId, id) =>
+    isShieldId(id)
+      ? controller.removeShield(displayId, id)
+      : reject('overlay:remove-shield', undefined)
+  )
   overlay('overlay:exit-edit', () => controller.setEditing(false))
 
-  // Værdierne valideres i mergeAppearance og HotkeyManager.
   settings('settings:get-snapshot', () => controller.snapshot())
-  settings('settings:set-language', (_, language) => {
-    if (isLanguagePreference(language)) controller.setLanguage(language)
+  settings('settings:set-language', (_, language) =>
+    isLanguagePreference(language)
+      ? controller.setLanguage(language)
+      : reject('settings:set-language', undefined)
+  )
+  settings('settings:set-appearance', (_, patch) =>
+    isAppearancePatch(patch)
+      ? controller.setAppearance(patch)
+      : reject('settings:set-appearance', undefined)
+  )
+  settings('settings:set-hotkey', (_, accelerator) => {
+    if (isHotkey(accelerator)) return controller.setHotkey(accelerator)
+    // Den gamle genvej er frigivet under optagelsen og skal virke igen.
+    controller.captureHotkey(false)
+    return reject('settings:set-hotkey', 'invalid')
   })
-  settings('settings:set-appearance', (_, patch) => controller.setAppearance(patch))
-  settings('settings:set-hotkey', (_, accelerator) => controller.setHotkey(accelerator))
-  settings('settings:capture-hotkey', (_, active) => controller.captureHotkey(active === true))
-  settings('settings:set-silent-mode', (_, enabled) => controller.setSilentMode(enabled === true))
+  settings('settings:capture-hotkey', (_, active) =>
+    isBoolean(active)
+      ? controller.captureHotkey(active)
+      : reject('settings:capture-hotkey', undefined)
+  )
+  settings('settings:set-silent-mode', (_, enabled) =>
+    isBoolean(enabled)
+      ? controller.setSilentMode(enabled)
+      : reject('settings:set-silent-mode', 'not-applied')
+  )
+  settings('settings:set-login-item', (_, enabled) =>
+    isBoolean(enabled)
+      ? controller.setLoginItem(enabled)
+      : reject('settings:set-login-item', controller.snapshot().loginItem)
+  )
   settings('settings:open-os-focus', () => controller.openOsFocusSettings())
   settings('settings:activate-license', (_, key) =>
-    controller.activateLicense(typeof key === 'string' ? key : '')
+    isLicenseKey(key)
+      ? controller.activateLicense(key)
+      : reject('settings:activate-license', { ok: false, error: 'invalid-key' })
   )
   settings('settings:deactivate-license', () => controller.deactivateLicense())
 }

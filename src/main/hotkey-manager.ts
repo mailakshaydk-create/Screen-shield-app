@@ -41,11 +41,13 @@ export class HotkeyManager {
       this.activate()
       return 'invalid'
     }
-    this.release()
+    if (next === this.accelerator) return this.activate() ? 'ok' : 'conflict'
+    // Den nye registreres først, så en anden app ikke kan nå at tage den gamle imens.
     if (!this.tryRegister(next)) {
       this.activate()
       return 'conflict'
     }
+    this.release()
     this.accelerator = next
     this.registered = true
     return 'ok'

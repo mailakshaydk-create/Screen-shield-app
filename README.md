@@ -54,7 +54,8 @@ src/shared/      Typer, IPC-kontrakt, geometri og tekster (i18n/)
 
 **Lokale data** ligger som JSON i `~/Library/Application Support/ScreenShield` og `%APPDATA%\ScreenShield`:
 `settings.json` og `license.json`. Mappen kan have et andet navn i udvikling. Skjoldenes placering gemmes ikke,
-så appen starter altid uden skjolde.
+så appen starter altid uden skjolde. Er en fil ødelagt, gemmes den som `.corrupt`, og appen bruger standardværdier.
+**Start ved login** gemmes ikke i appen, men læses fra systemet. Kontakten virker kun i en pakket app.
 
 ## Sprog
 
@@ -107,7 +108,9 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] `npm ci && npm run verify` går igennem
 - [ ] Appen starter uden vindue og uden ikon i Dock eller proceslinje
 - [ ] Ikonet er læseligt i lys og mørk menulinje, og alle fem menupunkter virker
-- [ ] Afslut lukker appen helt uden fejlbesked
+- [ ] Afslut lukker appen helt uden fejlbesked, også midt i redigering og med indstillingerne åbne
+- [ ] Start appen to gange (Mac: åbn den igen fra Finder): der er stadig ét ikon, og indstillingerne kommer frem
+- [ ] Indstillingerne åbner **ikke** af sig selv, når appen startes første gang
 
 **Genvejstast**
 - [ ] Cmd+Shift+H / Ctrl+Shift+H åbner og lukker redigering fra en anden app
@@ -128,6 +131,9 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] Skjolde ligger over fuldskærmsapps, præsentationer, Spaces og virtuelle skriveborde
 - [ ] Skjolde bliver korrekt placeret ved skalering (fx 150 %) og blandede skærme
 - [ ] Til- og frakobling af en ekstra skærm og dvale giver ingen fejl. Skjoldene kommer igen med skærmen
+- [ ] Rotér en skærm, og skift opløsning og skalering, mens skjolde er fremme: overlayet dækker hele skærmen, og
+      alle skjolde kan ses. Skift tilbage: skjoldene ligger, hvor de lå før
+- [ ] Gentag midt i redigering, og tjek bagefter, at klik går igennem på alle skærme
 
 **Skærmdeling: Teams, Zoom og Google Meet (Chrome, Edge, Safari)**
 - [ ] Solid: modtageren kan ikke se noget af indholdet, heller ikke ved kanterne
@@ -141,6 +147,7 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] Stil, farve, toning og tekst slår igennem med det samme og huskes efter genstart
 - [ ] Sprogskift slår igennem i vinduet, menuen og et åbent skjold med det samme og huskes efter genstart
 - [ ] Cmd+V / Ctrl+V virker i licensfeltet
+- [ ] Farve, toning og forhåndsvisning ser rigtige ud i den pakkede app (streng CSP)
 - [ ] macOS: status for Fokus skifter til "Forbundet", når de to genveje er oprettet, og kontakten styrer Fokus
 - [ ] Windows 11: systemsløring vises. Windows 10: fallback-beskeden vises
 - [ ] Windows: tjek, om Windows selv slår Forstyr ikke til, mens overlayet dækker en hel skærm
@@ -149,6 +156,9 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] `npm run dist:mac`: dmg'en installerer og åbner på både Apple Silicon og Intel
 - [ ] `npm run dist:win`: installer, åbn og afinstaller
 - [ ] `--dev-pro` giver ikke Pro i den pakkede app
+- [ ] Start ved login er slået fra fra start. Slå det til, log ud og ind: appen kører uden vindue. Slå det fra igen.
+      Prøv også at ændre det i systemets egne indstillinger, og se, at kontakten følger med
+- [ ] Windows: en opdatering beholder Start ved login, og en afinstallation fjerner det fra Jobliste
 
 ## Forstyr ikke
 

@@ -37,6 +37,21 @@ describe('geometri', () => {
       y: 700
     })
   })
+  it.each([
+    [{ x: 5000, y: 5000, width: 200, height: 100 }],
+    [{ x: -5000, y: -5000, width: 200, height: 100 }],
+    [{ x: 300, y: 300, width: 9000, height: 9000 }],
+    [{ x: 0.4, y: 799.6, width: 0, height: 0 }]
+  ])('klemmer %j helt ind på en mindre skærm', (rect) => {
+    const small = { width: 640, height: 360 }
+    const { x, y, width, height } = clampRect(rect, small, min)
+    expect(x).toBeGreaterThanOrEqual(0)
+    expect(y).toBeGreaterThanOrEqual(0)
+    expect(x + width).toBeLessThanOrEqual(small.width)
+    expect(y + height).toBeLessThanOrEqual(small.height)
+    expect(width).toBeGreaterThanOrEqual(min.width)
+    expect(height).toBeGreaterThanOrEqual(min.height)
+  })
   it('lader det modsatte hjørne ligge fast', () => {
     const rect = { x: 100, y: 100, width: 200, height: 200 }
     expect(resizeRect(rect, 'nw', 500, 500, bounds, min)).toEqual({

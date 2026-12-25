@@ -115,6 +115,15 @@ export const en: Texts = {
       openOs: 'Open system settings',
       osFailed: 'Silent mode was changed in ScreenShield, but the system’s Focus couldn’t be changed.'
     },
+    startup: {
+      title: 'Startup',
+      toggle: 'Start at login',
+      description: 'Opens ScreenShield in the background when you log in to your computer.',
+      unsupported: 'Can only be changed in the installed app on macOS and Windows.',
+      needsApproval:
+        'macOS is waiting for your approval. Turn on ScreenShield in System Settings, General, Login Items.',
+      failed: 'The setting couldn’t be changed. Try your system’s own settings.'
+    },
     license: {
       title: 'License',
       free: 'Free: one active shield in the standard style with the default text.',

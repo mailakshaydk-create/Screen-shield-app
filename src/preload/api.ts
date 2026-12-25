@@ -19,6 +19,7 @@ export interface ScreenShieldApi {
     setHotkey: Call<'settings:set-hotkey'>
     captureHotkey: Call<'settings:capture-hotkey'>
     setSilentMode: Call<'settings:set-silent-mode'>
+    setLoginItem: Call<'settings:set-login-item'>
     openOsFocus: Call<'settings:open-os-focus'>
     activateLicense: Call<'settings:activate-license'>
     deactivateLicense: Call<'settings:deactivate-license'>

@@ -2,6 +2,7 @@ import { execFile } from 'node:child_process'
 import { promisify } from 'node:util'
 import { app, nativeTheme, shell } from 'electron'
 import { FOCUS_SHORTCUTS } from '@shared/constants'
+import { createLoginItem } from './login-item'
 import type { FocusAdapter, PlatformAdapter } from './types'
 
 const run = promisify(execFile)
@@ -41,6 +42,9 @@ const focus: FocusAdapter = {
 export const macos: PlatformAdapter = {
   id: 'macos',
   focus,
+  loginItem: createLoginItem(({ status, openAtLogin }) =>
+    status === 'requires-approval' ? 'needs-approval' : openAtLogin ? 'on' : 'off'
+  ),
   trayIcon: 'trayTemplate.png',
   configureApp() {
     // I den pakkede app sørger LSUIElement for det samme allerede ved opstart.

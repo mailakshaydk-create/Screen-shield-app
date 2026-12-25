@@ -18,6 +18,7 @@ const required = [
   'build/icon.png',
   'build/icon.ico',
   'build/entitlements.mac.plist',
+  'build/installer.nsh',
   'resources/tray.png',
   'resources/tray@2x.png',
   'resources/trayTemplate.png',
@@ -42,6 +43,7 @@ if (errors.length === 0) {
   for (const page of ['overlay', 'settings']) {
     const html = read(`out/renderer/${page}.html`)
     check(html.includes('Content-Security-Policy'), `${page}.html mangler CSP`)
+    check(/default-src (?:'|&#39;)none/.test(html) && !html.includes('unsafe-'), `${page}.html har en for løs CSP`)
     for (const [, src] of html.matchAll(/(?:src|href)="([^"]+)"/g)) {
       check(src.startsWith('./'), `${page}.html: ${src} er ikke en relativ sti`)
       check(existsSync(resolve(root, 'out/renderer', src)), `${page}.html: ${src} findes ikke`)

@@ -30,7 +30,7 @@ export class OverlayManager {
     }
     for (const display of displays) {
       const existing = this.overlays.get(display.id)
-      if (existing) existing.win.setBounds(display.bounds)
+      if (existing) this.fit(existing.win, display)
       else this.overlays.set(display.id, { win: this.createWindow(display), mode: null })
     }
   }
@@ -38,6 +38,7 @@ export class OverlayManager {
   /** Sender ny tilstand og skifter vinduernes adfærd, når den har ændret sig. */
   refresh(): void {
     for (const [displayId, overlay] of this.overlays) {
+      if (overlay.win.isDestroyed()) continue
       const state = this.stateFor(displayId)
       overlay.win.webContents.send('overlay:state', state)
       const mode: Mode = state.editing
@@ -73,6 +74,20 @@ export class OverlayManager {
   destroy(): void {
     for (const { win } of this.overlays.values()) win.destroy()
     this.overlays.clear()
+  }
+
+  /** Efter et skift i skalering kan Windows regne den første størrelse ud fra den gamle. */
+  private fit(win: BrowserWindow, { bounds }: Display): void {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const now = win.getBounds()
+      const same =
+        now.x === bounds.x &&
+        now.y === bounds.y &&
+        now.width === bounds.width &&
+        now.height === bounds.height
+      if (same) return
+      win.setBounds(bounds)
+    }
   }
 
   private applyMode(win: BrowserWindow, mode: Mode): void {
@@ -126,8 +141,17 @@ export class OverlayManager {
     win.webContents.on('render-process-gone', (_event, details) => {
       console.error('Overlay gik ned og genindlæses', details.reason)
       setTimeout(() => {
-        if (!win.isDestroyed()) void loadView(win, 'overlay')
+        if (win.isDestroyed()) return
+        void loadView(win, 'overlay')
+        // Sæt museadfærd og placering igen, så et nedbrud aldrig efterlader et vindue, der fanger klik.
+        const overlay = this.overlays.get(display.id)
+        if (overlay?.win === win) overlay.mode = null
+        this.refresh()
       }, 500)
+    })
+    // Lukkes vinduet udefra, laver næste ændring af skærmene et nyt.
+    win.on('closed', () => {
+      if (this.overlays.get(display.id)?.win === win) this.overlays.delete(display.id)
     })
     void loadView(win, 'overlay')
     return win

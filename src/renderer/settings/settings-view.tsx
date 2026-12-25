@@ -6,6 +6,7 @@ import { HotkeySection } from './hotkey-section'
 import { LanguageSection } from './language-section'
 import { LicenseSection } from './license-section'
 import { SilentSection } from './silent-section'
+import { StartupSection } from './startup-section'
 
 export interface SettingsProps {
   snapshot: SettingsSnapshot
@@ -21,6 +22,7 @@ export function SettingsView(props: SettingsProps) {
       <HotkeySection {...props} />
       <AppearanceSection {...props} />
       <SilentSection {...props} />
+      <StartupSection {...props} />
       <LicenseSection {...props} />
       <p className="text-muted">{text.version(props.snapshot.version)}</p>
     </main>

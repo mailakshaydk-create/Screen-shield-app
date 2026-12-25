@@ -28,17 +28,19 @@ export function Button({
 export function Toggle(props: {
   label: string
   checked: boolean
+  disabled?: boolean
   onChange: (checked: boolean) => void
 }) {
   return (
-    <label className="flex cursor-pointer items-center justify-between gap-4 font-medium">
+    <label className="flex cursor-pointer items-center justify-between gap-4 font-medium has-disabled:cursor-not-allowed has-disabled:opacity-60">
       {props.label}
       <input
         type="checkbox"
         role="switch"
         checked={props.checked}
+        disabled={props.disabled}
         onChange={(event) => props.onChange(event.target.checked)}
-        className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none rounded-full bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-4"
+        className="relative h-6 w-10 shrink-0 cursor-pointer appearance-none disabled:cursor-not-allowed rounded-full bg-muted before:absolute before:top-0.5 before:left-0.5 before:size-5 before:rounded-full before:bg-white before:transition-transform checked:bg-accent checked:before:translate-x-4"
       />
     </label>
   )

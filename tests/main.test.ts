@@ -1,4 +1,4 @@
-import { mkdtempSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { describe, expect, it, vi } from 'vitest'
@@ -60,15 +60,49 @@ describe('HotkeyManager', () => {
 })
 
 describe('JsonStore', () => {
-  it('gemmer, læser og overlever en ødelagt fil', () => {
+  const setup = () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const dir = mkdtempSync(join(tmpdir(), 'screenshield-'))
     const file = join(dir, 'a.json')
-    vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const store = new JsonStore(file, (raw) => (raw as { n: number } | undefined) ?? { n: 0 })
+    return { dir, file, store }
+  }
+  it('gemmer, læser og overlever en ødelagt fil', () => {
+    const { dir, file, store } = setup()
     store.save({ n: 5 })
     expect(store.load()).toEqual({ n: 5 })
     writeFileSync(file, '{halv')
     expect(store.load()).toEqual({ n: 0 })
     expect(readdirSync(dir)).toEqual(['a.json.corrupt'])
+    expect(readFileSync(`${file}.corrupt`, 'utf8')).toBe('{halv')
+    store.save({ n: 7 })
+    expect(store.load()).toEqual({ n: 7 })
+    expect(readdirSync(dir).sort()).toEqual(['a.json', 'a.json.corrupt'])
+  })
+  it.each(['', '[1,2]', '"tekst"', '5'])('behandler %j som ødelagt', (content) => {
+    const { dir, file, store } = setup()
+    writeFileSync(file, content)
+    expect(store.load()).toEqual({ n: 0 })
+    expect(readdirSync(dir)).toEqual(['a.json.corrupt'])
+  })
+  it('lader en fil, der ikke kan læses, blive liggende', () => {
+    const { dir, file, store } = setup()
+    mkdirSync(file)
+    expect(store.load()).toEqual({ n: 0 })
+    expect(readdirSync(dir)).toEqual(['a.json'])
+  })
+  it('beholder den gamle fil og rydder op, når en gemning fejler', () => {
+    const { dir, file, store } = setup()
+    mkdirSync(join(file, 'optaget'), { recursive: true })
+    expect(() => store.save({ n: 1 })).not.toThrow()
+    expect(readdirSync(dir)).toEqual(['a.json'])
+  })
+  it('samler hurtige ændringer og gemmer den sidste ved flush', () => {
+    const { dir, store } = setup()
+    store.saveSoon({ n: 1 })
+    store.saveSoon({ n: 2 })
+    expect(readdirSync(dir)).toEqual([])
+    store.flush()
+    expect(store.load()).toEqual({ n: 2 })
   })
 })

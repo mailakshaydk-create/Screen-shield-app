@@ -24,6 +24,10 @@ export class AppTray {
     if (process.platform !== 'darwin') this.tray.on('click', () => this.tray.popUpContextMenu())
   }
 
+  destroy(): void {
+    this.tray.destroy()
+  }
+
   update(t: Texts, state: { hasShields: boolean; hotkey: string | null }): void {
     this.tray.setToolTip(t.tray.tooltip)
     this.tray.setContextMenu(

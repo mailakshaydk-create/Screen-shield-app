@@ -32,13 +32,13 @@ export class BlurManager {
         existing.setBounds(bounds)
         continue
       }
-      this.windows.set(id, this.createWindow(bounds))
+      this.windows.set(id, this.createWindow(id, bounds))
       created = true
     }
     return created
   }
 
-  private createWindow(bounds: Rect): BrowserWindow {
+  private createWindow(id: string, bounds: Rect): BrowserWindow {
     const win = new BrowserWindow({
       ...bounds,
       show: false,
@@ -61,6 +61,10 @@ export class BlurManager {
     win.loadURL('about:blank').catch(() => undefined)
     win.showInactive()
     this.platform.pinOnTop(win, 'blur')
+    // Lukkes vinduet udefra, laver næste sync et nyt.
+    win.on('closed', () => {
+      if (this.windows.get(id) === win) this.windows.delete(id)
+    })
     return win
   }
 }

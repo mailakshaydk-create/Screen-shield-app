@@ -39,6 +39,7 @@ const snapshot: SettingsSnapshot = {
   platform: 'macos',
   nativeBlur: { supported: true },
   osFocus: 'needs-setup',
+  loginItem: 'off',
   version: '1.0.0'
 }
 const settings = (over: Partial<SettingsSnapshot> = {}): string =>
@@ -79,13 +80,14 @@ describe('overlay', () => {
 })
 
 describe('indstillinger', () => {
-  it('viser alle fem afsnit', () => {
+  it('viser alle seks afsnit', () => {
     const html = settings()
     for (const { title } of [
       t.settings.language,
       t.settings.hotkey,
       t.settings.appearance,
       t.settings.silent,
+      t.settings.startup,
       t.settings.license
     ]) {
       expect(html).toContain(title)
@@ -121,6 +123,16 @@ describe('indstillinger', () => {
     expect(html).not.toContain(t.settings.license.upgradeTitle)
     expect(html).toContain('ScreenShield macos ab12')
     expect(html).toContain('op til 3 enheder')
+  })
+  it('viser Start ved login efter systemets status', () => {
+    const text = t.settings.startup
+    const toggles = (html: string) => html.match(/<input type="checkbox"[^>]*>/g) ?? []
+    expect(settings()).toContain(text.description)
+    const unsupported = settings({ loginItem: 'unsupported' })
+    expect(unsupported).toContain(text.unsupported)
+    expect(toggles(unsupported).filter((input) => input.includes('disabled=""'))).toHaveLength(1)
+    expect(settings({ loginItem: 'needs-approval' })).toContain(text.needsApproval)
+    expect(settings({ loginItem: 'on', locale: 'en' })).toContain(textsFor('en').settings.startup.toggle)
   })
   it('forklarer fallback, når systemsløring mangler', () => {
     const base = snapshot.settings

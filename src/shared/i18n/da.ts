@@ -113,6 +113,15 @@ export const da = {
       openOs: 'Åbn systemindstillinger',
       osFailed: 'Lydløs tilstand er ændret i ScreenShield, men systemets Fokus kunne ikke ændres.'
     },
+    startup: {
+      title: 'Opstart',
+      toggle: 'Start ved login',
+      description: 'Åbner ScreenShield i baggrunden, når du logger ind på computeren.',
+      unsupported: 'Kan kun ændres i den installerede app på macOS og Windows.',
+      needsApproval:
+        'macOS venter på din godkendelse. Slå ScreenShield til under Systemindstillinger, Generelt, Log ind-emner.',
+      failed: 'Indstillingen kunne ikke ændres. Prøv i systemets egne indstillinger.'
+    },
     license: {
       title: 'Licens',
       free: 'Free: ét aktivt skjold i standardstilen med standardtekst.',

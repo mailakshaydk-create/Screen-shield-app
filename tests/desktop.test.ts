@@ -1,0 +1,608 @@
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import type { LicenseRecord } from '../src/main/license/license-service'
+import type { OverlayState, Rect, SettingsSnapshot } from '@shared/types'
+
+/** Starter hele main-processen mod en simuleret Electron og styrer den gennem de rigtige IPC-kald. */
+type Listener = (...args: never[]) => void
+interface FakeWindow {
+  options: { webPreferences: Record<string, unknown> }
+  webContents: { mainFrame: object; emit: (name: string, ...args: unknown[]) => void }
+  bounds: Rect
+  destroyed: boolean
+  shows: number
+  mouse: unknown[]
+  messages: { channel: string; payload: unknown }[]
+  emit: (name: string, ...args: unknown[]) => void
+}
+
+const fake = vi.hoisted(() => {
+  class Emitter {
+    readonly listeners = new Map<string, Set<Listener>>()
+    on = (name: string, listener: Listener): void => {
+      this.listeners.set(name, (this.listeners.get(name) ?? new Set()).add(listener))
+    }
+    once = this.on
+    off = (name: string, listener: Listener): void => void this.listeners.get(name)?.delete(listener)
+    emit = (name: string, ...args: unknown[]): void => {
+      for (const listener of [...(this.listeners.get(name) ?? [])]) listener(...(args as never[]))
+    }
+    count = (): number => [...this.listeners.values()].reduce((sum, set) => sum + set.size, 0)
+  }
+  const state = {
+    userData: '',
+    lock: true,
+    packaged: true,
+    quits: 0,
+    trays: 0,
+    traysDestroyed: 0,
+    taken: [] as string[],
+    shortcuts: new Map<string, () => void>(),
+    login: { openAtLogin: false } as Record<string, unknown>,
+    loginCalls: [] as unknown[],
+    opened: [] as string[],
+    displays: [] as { id: number; bounds: Rect }[],
+    windows: [] as FakeWindow[],
+    handlers: new Map<string, (event: unknown, ...args: unknown[]) => unknown>(),
+    fetch: vi.fn<(url: string, init: RequestInit) => Promise<Response>>(),
+    app: new Emitter(),
+    screen: new Emitter(),
+    theme: new Emitter()
+  }
+  return { Emitter, state }
+})
+const { state } = fake
+
+vi.mock('electron', () => {
+  class BrowserWindow extends fake.Emitter {
+    messages: FakeWindow['messages'] = []
+    mouse: unknown[] = []
+    destroyed = false
+    shows = 0
+    bounds: Rect
+    webContents = Object.assign(new fake.Emitter(), {
+      mainFrame: {},
+      getURL: () => 'file:///app/overlay.html',
+      setWindowOpenHandler: () => undefined,
+      send: (channel: string, payload: unknown) => {
+        if (this.destroyed) throw new TypeError('Object has been destroyed')
+        this.messages.push({ channel, payload })
+      }
+    })
+    constructor(readonly options: Rect & { webPreferences: Record<string, unknown> }) {
+      super()
+      const { x, y, width, height } = options
+      this.bounds = { x, y, width, height }
+      state.windows.push(this as unknown as FakeWindow)
+    }
+    destroy = () => {
+      this.destroyed = true
+      this.emit('closed')
+    }
+    isDestroyed = () => this.destroyed
+    getBounds = () => this.bounds
+    setBounds = (bounds: Rect) => void (this.bounds = { ...bounds })
+    setIgnoreMouseEvents = (...args: unknown[]) => void (this.mouse = args)
+    show = () => void this.shows++
+    showInactive = () => undefined
+    isMinimized = () => false
+    isVisible = () => true
+    isFocused = () => false
+    focus = () => undefined
+    blur = () => undefined
+    hide = () => undefined
+    setFocusable = () => undefined
+    setSkipTaskbar = () => undefined
+    setAlwaysOnTop = () => undefined
+    loadFile = async () => undefined
+    loadURL = async () => undefined
+  }
+  const { app, screen, theme } = state
+  Object.defineProperty(app, 'isPackaged', { get: () => state.packaged, configurable: true })
+  return {
+    app: Object.assign(app, {
+      requestSingleInstanceLock: () => state.lock,
+      quit: () => void state.quits++,
+      exit: (code: number) => {
+        throw new Error(`app.exit(${code})`)
+      },
+      whenReady: async () => undefined,
+      getPath: () => state.userData,
+      getVersion: () => '1.0.0',
+      getPreferredSystemLanguages: () => ['en-US'],
+      getLoginItemSettings: () => state.login,
+      setLoginItemSettings: (settings: { openAtLogin: boolean }) => {
+        state.loginCalls.push(settings)
+        state.login = { ...state.login, openAtLogin: settings.openAtLogin }
+      }
+    }),
+    BrowserWindow,
+    globalShortcut: {
+      register: (key: string, press: () => void) =>
+        !state.taken.includes(key) && !!state.shortcuts.set(key, press),
+      unregister: (key: string) => void state.shortcuts.delete(key),
+      unregisterAll: () => state.shortcuts.clear()
+    },
+    ipcMain: {
+      handle: (channel: string, handler: (event: unknown) => unknown) =>
+        void state.handlers.set(channel, handler)
+    },
+    Menu: { buildFromTemplate: (items: unknown) => items, setApplicationMenu: () => undefined },
+    nativeImage: { createFromPath: () => ({}) },
+    nativeTheme: Object.assign(theme, { prefersReducedTransparency: false }),
+    net: { fetch: (url: string, init: RequestInit) => state.fetch(url, init) },
+    Notification: { isSupported: () => false },
+    screen: Object.assign(screen, {
+      getAllDisplays: () => state.displays,
+      getCursorScreenPoint: () => ({ x: 0, y: 0 }),
+      getDisplayNearestPoint: () => state.displays[0]
+    }),
+    session: {
+      defaultSession: {
+        setPermissionRequestHandler: () => undefined,
+        setPermissionCheckHandler: () => undefined,
+        setDevicePermissionHandler: () => undefined
+      }
+    },
+    shell: { openExternal: async (url: string) => void state.opened.push(url) },
+    Tray: class {
+      constructor() {
+        state.trays++
+      }
+      on = () => undefined
+      setToolTip = () => undefined
+      setContextMenu = () => undefined
+      destroy = () => void state.traysDestroyed++
+    }
+  }
+})
+
+const HOTKEY = 'Control+Shift+H'
+const MAIN = { id: 1, bounds: { x: 0, y: 0, width: 1000, height: 800 } }
+const EXTERNAL = { id: 2, bounds: { x: 1000, y: 0, width: 1920, height: 1080 } }
+const BENEFIT = '11111111-1111-4111-8111-111111111111'
+const rect = { x: 100, y: 100, width: 300, height: 200 }
+
+const open = () => state.windows.filter((win) => !win.destroyed)
+const overlayOn = (display: { bounds: Rect }) => {
+  const win = open().find((w) => w.bounds.x === display.bounds.x && w.bounds.width === display.bounds.width)
+  if (!win) throw new Error('Intet overlay på skærmen')
+  return win
+}
+const settingsWindow = () => open().find((win) => win.bounds.width === 620)
+const invoke = async <T = unknown>(win: FakeWindow, channel: string, ...args: unknown[]): Promise<T> => {
+  const event = { sender: win.webContents, senderFrame: win.webContents.mainFrame }
+  return (await state.handlers.get(channel)?.(event, ...args)) as T
+}
+const overlayState = (win: FakeWindow) => invoke<OverlayState>(win, 'overlay:get-state')
+const press = (key: string) => {
+  const callback = state.shortcuts.get(key)
+  if (!callback) throw new Error(`${key} er ikke registreret`)
+  callback()
+}
+const changeDisplays = (displays: typeof state.displays, event = 'display-metrics-changed') => {
+  state.displays = displays
+  state.screen.emit(event)
+}
+
+async function start(): Promise<void> {
+  await import('../src/main/index')
+  await vi.advanceTimersByTimeAsync(0)
+}
+async function openSettings(): Promise<FakeWindow> {
+  state.app.emit('second-instance')
+  const win = settingsWindow()
+  if (!win) throw new Error('Indstillingsvinduet blev ikke åbnet')
+  return win
+}
+function savePro(settings: object = {}): void {
+  const license: LicenseRecord = {
+    provider: 'polar',
+    key: 'NØGLE-1234',
+    activationId: 'a',
+    deviceName: 'ScreenShield other ab12cd34',
+    state: 'active',
+    lastValidatedAt: Date.now()
+  }
+  writeFileSync(join(state.userData, 'license.json'), JSON.stringify(license))
+  writeFileSync(join(state.userData, 'settings.json'), JSON.stringify(settings))
+}
+const reply = (status: number, body: object) => new Response(JSON.stringify(body), { status })
+
+beforeEach(() => {
+  vi.useFakeTimers()
+  vi.resetModules()
+  vi.spyOn(console, 'warn').mockImplementation(() => undefined)
+  vi.spyOn(console, 'error').mockImplementation(() => undefined)
+  vi.stubEnv('MAIN_VITE_POLAR_ORGANIZATION_ID', BENEFIT)
+  vi.stubEnv('MAIN_VITE_POLAR_BENEFIT_IDS', BENEFIT)
+  for (const emitter of [state.app, state.screen, state.theme]) emitter.listeners.clear()
+  state.shortcuts.clear()
+  state.handlers.clear()
+  state.fetch.mockReset().mockResolvedValue(reply(200, { benefit_id: BENEFIT }))
+  Object.assign(state, {
+    userData: mkdtempSync(join(tmpdir(), 'screenshield-')),
+    lock: true,
+    packaged: true,
+    quits: 0,
+    trays: 0,
+    traysDestroyed: 0,
+    taken: [],
+    login: { openAtLogin: false },
+    loginCalls: [],
+    opened: [],
+    displays: [MAIN],
+    windows: []
+  })
+})
+afterEach(() => {
+  vi.useRealTimers()
+  vi.unstubAllEnvs()
+  vi.restoreAllMocks()
+})
+
+describe('én kørende app', () => {
+  it('afslutter en ekstra proces uden at lave et tray-ikon', async () => {
+    state.lock = false
+    await start()
+    expect(state.quits).toBe(1)
+    expect(state.trays).toBe(0)
+  })
+  it.each(['second-instance', 'activate'])('viser indstillingerne ved %s', async (event) => {
+    await start()
+    state.app.emit(event)
+    state.app.emit(event)
+    expect(state.trays).toBe(1)
+    expect(open().filter((win) => win.bounds.width === 620)).toHaveLength(1)
+    expect(settingsWindow()?.shows).toBe(1)
+  })
+  it('husker en genåbning, der kommer midt i opstarten', async () => {
+    const starting = start()
+    await vi.waitFor(() => expect(state.app.listeners.has('second-instance')).toBe(true))
+    state.app.emit('second-instance')
+    await starting
+    expect(settingsWindow()).toBeDefined()
+  })
+  it('laver et nyt indstillingsvindue, hvis siden er gået ned', async () => {
+    await start()
+    const first = await openSettings()
+    first.webContents.emit('render-process-gone', {}, { reason: 'crashed' })
+    await vi.advanceTimersByTimeAsync(1)
+    expect(first.destroyed).toBe(true)
+    expect(await openSettings()).not.toBe(first)
+  })
+})
+
+describe('skærme, der skifter under drift', () => {
+  it('har altid præcis ét overlay pr. skærm', async () => {
+    await start()
+    changeDisplays([MAIN, EXTERNAL], 'display-added')
+    expect(open()).toHaveLength(2)
+    const external = overlayOn(EXTERNAL)
+    changeDisplays([MAIN], 'display-removed')
+    expect(open()).toHaveLength(1)
+    expect(external.destroyed).toBe(true)
+    await vi.advanceTimersByTimeAsync(5000)
+    expect(open()).toHaveLength(1)
+  })
+  it('holder skjolde synlige efter rotation og lægger dem på plads igen bagefter', async () => {
+    await start()
+    press(HOTKEY)
+    const win = overlayOn(MAIN)
+    const corner = { x: 700, y: 600, width: 300, height: 200 }
+    await invoke(win, 'overlay:create-shield', corner)
+
+    changeDisplays([{ id: 1, bounds: { x: 0, y: 0, width: 600, height: 500 } }])
+    expect(win.bounds).toMatchObject({ width: 600, height: 500 })
+    expect((await overlayState(win)).shields[0]).toMatchObject({ x: 300, y: 300, width: 300, height: 200 })
+
+    changeDisplays([MAIN])
+    expect((await overlayState(win)).shields[0]).toMatchObject(corner)
+  })
+  it('retter ind igen, hvis skærmens mål først falder på plads senere', async () => {
+    await start()
+    changeDisplays([{ id: 1, bounds: { ...MAIN.bounds, width: 640 } }])
+    state.displays = [MAIN]
+    await vi.advanceTimersByTimeAsync(1000)
+    expect(overlayOn(MAIN).bounds).toEqual(MAIN.bounds)
+  })
+  it('laver et nyt overlay, hvis systemet selv har lukket det gamle', async () => {
+    await start()
+    const win = overlayOn(MAIN)
+    win.destroyed = true
+    win.emit('closed')
+    expect(() => changeDisplays([MAIN])).not.toThrow()
+    expect(open()).toHaveLength(1)
+  })
+  it('lader ikke Free komme over ét skjold ved at frakoble en skærm', async () => {
+    state.displays = [MAIN, EXTERNAL]
+    await start()
+    press(HOTKEY)
+    expect(await invoke(overlayOn(EXTERNAL), 'overlay:create-shield', rect)).toBe('ok')
+    changeDisplays([MAIN])
+    expect(await invoke(overlayOn(MAIN), 'overlay:create-shield', rect)).toBe('ok')
+    changeDisplays([MAIN, EXTERNAL])
+    expect((await overlayState(overlayOn(MAIN))).shields).toHaveLength(1)
+    expect((await overlayState(overlayOn(EXTERNAL))).shields).toHaveLength(0)
+  })
+})
+
+describe('klik igennem skjoldene', () => {
+  const passive = [true, { forward: true }]
+  it.each(['Escape', HOTKEY])('slår klik igennem til igen, når redigering slutter med %s', async (key) => {
+    state.displays = [MAIN, EXTERNAL]
+    await start()
+    press(HOTKEY)
+    await invoke(overlayOn(MAIN), 'overlay:create-shield', rect)
+    expect(open().map((win) => win.mouse)).toEqual([[false], [false]])
+    press(key)
+    expect(open().map((win) => win.mouse)).toEqual([passive, passive])
+    expect(state.shortcuts.has('Escape')).toBe(false)
+  })
+  it('sætter det igen efter et nedbrud og via siden selv', async () => {
+    await start()
+    const win = overlayOn(MAIN)
+    press(HOTKEY)
+    await invoke(win, 'overlay:exit-edit')
+    expect(win.mouse).toEqual(passive)
+    win.mouse = []
+    win.webContents.emit('render-process-gone', {}, { reason: 'crashed' })
+    await vi.advanceTimersByTimeAsync(500)
+    expect(win.mouse).toEqual(passive)
+  })
+})
+
+describe('IPC', () => {
+  it('kører alle vinduer isoleret og i sandbox', async () => {
+    await start()
+    await openSettings()
+    expect(open()).toHaveLength(2)
+    for (const { options } of open()) {
+      expect(options.webPreferences).toMatchObject({
+        contextIsolation: true,
+        nodeIntegration: false,
+        sandbox: true
+      })
+    }
+  })
+  it('afviser fremmede vinduer, underrammer og andre vinduers kanaler', async () => {
+    await start()
+    const settings = await openSettings()
+    await expect(invoke(settings, 'overlay:get-state')).rejects.toThrow('Afvist')
+    await expect(invoke(overlayOn(MAIN), 'settings:get-snapshot')).rejects.toThrow('Afvist')
+    const handler = state.handlers.get('settings:get-snapshot')
+    expect(() => handler?.({ sender: settings.webContents, senderFrame: {} })).toThrow('Afvist')
+  })
+  it('afviser ugyldige skjolde uden at ændre noget', async () => {
+    await start()
+    press(HOTKEY)
+    const win = overlayOn(MAIN)
+    for (const bad of [
+      null,
+      'x',
+      { ...rect, width: Number.NaN },
+      { ...rect, x: 1e9 },
+      { ...rect, height: -5 },
+      { ...rect, y: '1' }
+    ]) {
+      expect(await invoke(win, 'overlay:create-shield', bad)).toBe('invalid')
+    }
+    expect(await invoke(win, 'overlay:create-shield', rect)).toBe('ok')
+    const before = (await overlayState(win)).shields
+    await invoke(win, 'overlay:update-shield', before[0]?.id, { ...rect, x: Number.POSITIVE_INFINITY })
+    await invoke(win, 'overlay:update-shield', { id: 1 }, rect)
+    await invoke(win, 'overlay:remove-shield', '__proto__')
+    expect((await overlayState(win)).shields).toEqual(before)
+  })
+  it('afviser ugyldige indstillinger uden at ændre noget', async () => {
+    await start()
+    const win = await openSettings()
+    const before = await invoke<SettingsSnapshot>(win, 'settings:get-snapshot')
+    for (const patch of [
+      null,
+      [],
+      { style: 'glass' },
+      { tintColor: 'red' },
+      { tintStrength: 101 },
+      { tintStrength: Number.NaN },
+      { customLabel: 'x'.repeat(61) },
+      { ukendt: true },
+      { showLabel: false, tintColor: 5 }
+    ]) {
+      await invoke(win, 'settings:set-appearance', patch)
+    }
+    await invoke(win, 'settings:set-language', 'fr')
+    await invoke(win, 'settings:set-silent-mode', 'ja')
+    await invoke(win, 'settings:set-login-item', 1)
+    expect(await invoke(win, 'settings:set-hotkey', { toString: 1 })).toBe('invalid')
+    expect(await invoke(win, 'settings:activate-license', 'x'.repeat(5000))).toEqual({
+      ok: false,
+      error: 'invalid-key'
+    })
+    expect(await invoke(win, 'settings:get-snapshot')).toEqual(before)
+    expect(state.fetch).not.toHaveBeenCalled()
+    expect(state.loginCalls).toEqual([])
+  })
+})
+
+describe('genvejstast', () => {
+  it.each([
+    ['en optaget genvej', 'Control+K', 'conflict'],
+    ['en ugyldig genvej', 'H', 'invalid']
+  ])('beholder den gamle ved %s, også efter optagelse', async (_, next, expected) => {
+    state.taken = ['Control+K']
+    await start()
+    const win = await openSettings()
+    await invoke(win, 'settings:capture-hotkey', true)
+    expect(state.shortcuts.has(HOTKEY)).toBe(false)
+    expect(await invoke(win, 'settings:set-hotkey', next)).toBe(expected)
+    expect([...state.shortcuts.keys()]).toEqual([HOTKEY])
+    expect((await invoke<SettingsSnapshot>(win, 'settings:get-snapshot')).settings.hotkey).toBe(HOTKEY)
+  })
+})
+
+describe('Free og Pro i main', () => {
+  it('håndhæver Free, selv om en side forsøger at omgå det', async () => {
+    await start()
+    const settings = await openSettings()
+    await invoke(settings, 'settings:set-appearance', { style: 'pattern', customLabel: 'Hemmeligt' })
+    press(HOTKEY)
+    const win = overlayOn(MAIN)
+    expect(await invoke(win, 'overlay:create-shield', rect)).toBe('ok')
+    expect(await invoke(win, 'overlay:create-shield', rect)).toBe('limit')
+    expect(await overlayState(win)).toMatchObject({
+      plan: 'free',
+      effectiveStyle: 'solid',
+      label: 'Hidden by ScreenShield'
+    })
+  })
+  it('ignorerer Pro-valg, der er skrevet direkte i filen', async () => {
+    const appearance = { style: 'pattern', customLabel: 'Løntal' }
+    writeFileSync(join(state.userData, 'settings.json'), JSON.stringify({ appearance }))
+    await start()
+    expect(await overlayState(overlayOn(MAIN))).toMatchObject({
+      effectiveStyle: 'solid',
+      label: 'Hidden by ScreenShield'
+    })
+  })
+  it('beholder skjolde og gemte valg, når Pro udløber midt i et møde', async () => {
+    savePro({ appearance: { style: 'pattern', customLabel: 'Løntal' } })
+    await start()
+    press(HOTKEY)
+    const win = overlayOn(MAIN)
+    for (let i = 0; i < 3; i++) expect(await invoke(win, 'overlay:create-shield', rect)).toBe('ok')
+    expect(await overlayState(win)).toMatchObject({ effectiveStyle: 'pattern', label: 'Løntal' })
+
+    state.fetch.mockImplementation(async () =>
+      reply(404, { error: 'ResourceNotFound', detail: 'License key has expired.' })
+    )
+    await vi.advanceTimersByTimeAsync(31 * 60 * 60 * 1000)
+    const after = await overlayState(win)
+    expect(after).toMatchObject({
+      plan: 'free',
+      effectiveStyle: 'solid',
+      label: 'Hidden by ScreenShield',
+      canAddShield: false
+    })
+    expect(after.shields).toHaveLength(3)
+    expect(await invoke(win, 'overlay:create-shield', rect)).toBe('limit')
+    // Skjoldene kan stadig flyttes og fjernes.
+    const [first] = after.shields
+    await invoke(win, 'overlay:update-shield', first?.id, { ...rect, x: 5 })
+    expect((await overlayState(win)).shields[0]?.x).toBe(5)
+
+    const { settings, license } = await invoke<SettingsSnapshot>(await openSettings(), 'settings:get-snapshot')
+    expect(license.problem).toBe('expired')
+    expect(settings.appearance).toMatchObject({ style: 'pattern', customLabel: 'Løntal' })
+  })
+})
+
+describe('Start ved login', () => {
+  const load = async (platform: 'macos' | 'windows' | 'other') => {
+    const { macos } = await import('../src/main/platform/macos')
+    const { windows } = await import('../src/main/platform/windows')
+    const { other } = await import('../src/main/platform/other')
+    return { macos, windows, other }[platform].loginItem
+  }
+
+  it('rører aldrig systemet i udvikling eller på Linux', async () => {
+    expect((await load('other')).setEnabled(true)).toBe('unsupported')
+    state.packaged = false
+    for (const platform of ['macos', 'windows'] as const) {
+      expect((await load(platform)).setEnabled(true)).toBe('unsupported')
+    }
+    expect(state.loginCalls).toEqual([])
+  })
+  it('er slået fra som standard og melder systemets svar', async () => {
+    const macos = await load('macos')
+    expect(macos.getStatus()).toBe('off')
+    expect(macos.setEnabled(true)).toBe('on')
+    expect(state.loginCalls).toEqual([{ openAtLogin: true }])
+    state.login = { openAtLogin: false, status: 'requires-approval' }
+    expect(macos.getStatus()).toBe('needs-approval')
+  })
+  it('ser, når appen er slået fra i Jobliste på Windows', async () => {
+    const windows = await load('windows')
+    state.login = { openAtLogin: true, executableWillLaunchAtLogin: false }
+    expect(windows.getStatus()).toBe('off')
+    state.login = { openAtLogin: true, executableWillLaunchAtLogin: true }
+    expect(windows.getStatus()).toBe('on')
+    windows.setEnabled(false)
+    const installer = readFileSync(join(import.meta.dirname, '../build/installer.nsh'), 'utf8')
+    const { name } = state.loginCalls[0] as { name: string }
+    expect(installer.split(`"${name}"`)).toHaveLength(3)
+  })
+})
+
+describe('afslutning', () => {
+  it('rydder vinduer, genveje, lyttere og timere og gemmer det sidste', async () => {
+    await start()
+    const win = await openSettings()
+    await invoke(win, 'settings:set-appearance', { tintStrength: 77 })
+    changeDisplays([MAIN, EXTERNAL])
+    press(HOTKEY)
+    state.app.emit('before-quit')
+    state.app.emit('before-quit')
+    expect(state.shortcuts.size).toBe(0)
+    expect(state.screen.count() + state.theme.count()).toBe(0)
+    expect(state.traysDestroyed).toBe(1)
+    expect(open().every((w) => w === win)).toBe(true)
+    expect(vi.getTimerCount()).toBe(0)
+    const saved: unknown = JSON.parse(readFileSync(join(state.userData, 'settings.json'), 'utf8'))
+    expect(saved).toMatchObject({ appearance: { tintStrength: 77 } })
+    // Sene hændelser må ikke genoplive noget.
+    state.app.emit('second-instance')
+    state.app.emit('activate')
+    expect(state.shortcuts.size).toBe(0)
+  })
+  it('bliver kørende, når alle vinduer er lukket', async () => {
+    await start()
+    state.app.emit('window-all-closed')
+    expect(state.app.listeners.get('window-all-closed')?.size).toBe(1)
+    expect(state.quits).toBe(0)
+  })
+})
+
+describe('links og navigation', () => {
+  it('åbner kun https uden for appen', async () => {
+    const { openExternalLink } = await import('../src/main/security')
+    for (const url of [
+      'http://example.com',
+      'file:///etc/passwd',
+      'javascript:alert(1)',
+      'ms-settings:privacy',
+      'https://bruger:kode@example.com',
+      'https:',
+      ''
+    ]) {
+      openExternalLink(url)
+    }
+    expect(state.opened).toEqual([])
+    openExternalLink('https://polar.sh/docs')
+    expect(state.opened).toEqual(['https://polar.sh/docs'])
+  })
+  it('blokerer popups, navigation, omdirigering og webview', async () => {
+    const { hardenWebContents } = await import('../src/main/security')
+    const { app } = await import('electron')
+    hardenWebContents(app)
+    let popup: ((details: { url: string }) => { action: string }) | undefined
+    const contents = Object.assign(new fake.Emitter(), {
+      getURL: () => 'file:///app/settings.html',
+      setWindowOpenHandler: (handler: typeof popup) => void (popup = handler)
+    })
+    state.app.emit('web-contents-created', {}, contents)
+    expect(popup?.({ url: 'file:///x' })).toEqual({ action: 'deny' })
+    const blocked = (name: string, over: object = {}) => {
+      const preventDefault = vi.fn()
+      contents.emit(name, { isMainFrame: true, url: 'https://example.com', preventDefault, ...over })
+      return preventDefault.mock.calls.length === 1
+    }
+    expect(blocked('will-frame-navigate')).toBe(true)
+    expect(blocked('will-frame-navigate', { isMainFrame: false, url: contents.getURL() })).toBe(true)
+    expect(blocked('will-frame-navigate', { url: contents.getURL() })).toBe(false)
+    expect(blocked('will-redirect')).toBe(true)
+    expect(blocked('will-attach-webview')).toBe(true)
+  })
+})
