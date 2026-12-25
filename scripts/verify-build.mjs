@@ -16,6 +16,7 @@ const required = [
   'out/renderer/overlay.html',
   'out/renderer/settings.html',
   'build/icon.png',
+  'build/icon.ico',
   'build/entitlements.mac.plist',
   'resources/tray.png',
   'resources/tray@2x.png',

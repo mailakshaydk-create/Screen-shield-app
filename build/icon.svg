@@ -1,0 +1,23 @@
+<!-- Master for alle ScreenShields ikoner. Ret den her, og kør: npm run icons -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2639"/>
+      <stop offset="1" stop-color="#090d15"/>
+    </linearGradient>
+    <linearGradient id="edge" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff" stop-opacity=".22"/>
+      <stop offset="1" stop-color="#fff" stop-opacity=".06"/>
+    </linearGradient>
+  </defs>
+  <!-- Apples ikongitter: en flise på 824 px midt i 1024 px. -->
+  <rect x="100" y="100" width="824" height="824" rx="185" fill="url(#tile)"/>
+  <rect x="103" y="103" width="818" height="818" rx="182" fill="none" stroke="url(#edge)" stroke-width="6"/>
+  <!--
+    Mærket er tegnet i et gitter på 16 x 16, og striberne er huller på hele pixels.
+    Derfor er det skarpt ved 16 px. Scriptet genbruger samme path til alle små ikoner.
+  -->
+  <g transform="translate(200 200) scale(39)">
+    <path id="mark" fill="#58c4ff" fill-rule="evenodd" d="M8 1 14 3.3V7.8C14 11.4 11.5 13.8 8 15 4.5 13.8 2 11.4 2 7.8V3.3ZM6 5A1 1 0 0 0 6 7H10A1 1 0 0 0 10 5ZM7 9A1 1 0 0 0 7 11H9A1 1 0 0 0 9 9Z"/>
+  </g>
+</svg>

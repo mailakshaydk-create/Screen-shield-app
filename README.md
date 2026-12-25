@@ -34,7 +34,8 @@ Første `npm run dev` henter selve Electron, så det kræver internet.
 | `npm run dist:mac` | Lokal test-dmg (arm64 og x64), ad hoc-signeret. Køres på en Mac |
 | `npm run dist:mac:signed` | Signeret og notariseret dmg. Kræver certifikat, se nedenfor |
 | `npm run dist:win` | Windows-installer (x64). Køres helst på Windows |
-| `npm run icons` | Tegner placeholder-ikonerne igen |
+| `npm run icons` | Laver alle ikoner ud fra `build/icon.svg` og kontrollerer dem |
+| `npm run icons:check` | Kontrollerer kun de ikoner, der ligger i repoet |
 
 Installationsfiler havner i `release/`.
 
@@ -81,6 +82,22 @@ vindue, så hvert skjold får sit eget lille sløringsvindue under overlayet. Ka
 **Alle tre stile skal testes visuelt på rigtig macOS- og Windows-hardware i Teams, Zoom og Google Meet før
 lancering.** Mødeapps optager skærmen forskelligt. "Dækker helt" beskriver, hvad appen tegner. Kun en test med en
 modtager viser, hvad der bliver sendt.
+
+## Ikoner
+
+Masteren er `build/icon.svg`. Ret den, kør `npm run icons`, og commit de nye filer. CI og pakning bruger de færdige
+filer og tegner dem ikke selv.
+
+| Fil | Størrelse | Bruges til |
+| --- | --- | --- |
+| `build/icon.png` | 1024 | App-ikon på macOS |
+| `build/icon.ico` | 16, 32, 48, 64, 128 og 256 | App og installer på Windows |
+| `resources/tray.png` og `tray@2x.png` | 16 og 32 | Systembakken på Windows |
+| `resources/trayTemplate.png` og `trayTemplate@2x.png` | 16 og 32 | Menulinjen på macOS |
+
+Der ligger med vilje ingen `icon.icns` i repoet: electron-builder laver den ud fra `icon.png`, når appen pakkes.
+Template-ikonerne skal være sorte med gennemsigtig baggrund og beholde `Template` i navnet. Så skifter macOS selv
+farve efter menulinjen.
 
 ## Tjekliste til rigtig hardware
 
@@ -211,5 +228,4 @@ En dmg fra `npm run dist:mac` er kun til din egen test. Hentes den fra nettet, b
 **Windows:** Uden certifikat viser SmartScreen en advarsel. Med en `.pfx`-fil sættes `WIN_CSC_LINK` og
 `WIN_CSC_KEY_PASSWORD`. Azure Trusted Signing konfigureres under `win` i `electron-builder.yml`.
 
-**Før lancering:** Udskift placeholder-ikonerne i `build/` og `resources/`, og tjek, at `appId`
-(`com.screenshield.app`) er den, du vil beholde. Den bør ikke ændres efter første udgivelse.
+**Før lancering:** Tjek, at `appId` (`com.screenshield.app`) er den, du vil beholde. Den bør ikke ændres efter første udgivelse.

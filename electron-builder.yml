@@ -16,6 +16,7 @@ publish: null
 
 mac:
   category: public.app-category.productivity
+  # electron-builder laver selv .icns ud fra PNG'en under pakningen.
   icon: build/icon.png
   target:
     - target: dmg
@@ -32,7 +33,7 @@ mac:
   notarize: false
 
 win:
-  icon: build/icon.png
+  icon: build/icon.ico
   target:
     - target: nsis
       arch: [x64]
