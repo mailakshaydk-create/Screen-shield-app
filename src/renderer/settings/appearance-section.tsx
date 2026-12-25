@@ -1,26 +1,24 @@
 import { useState } from 'react'
 import { MAX_LABEL_LENGTH } from '@shared/constants'
 import { textsFor } from '@shared/i18n'
-import type { ShieldStyle } from '@shared/types'
+import { appearanceForPlan, PLAN_RULES, SHIELD_STYLES } from '@shared/plans'
 import { ShieldSurface } from '../components/shield-surface'
 import { inputClass, Message, Section, Toggle } from './controls'
 import type { SettingsProps } from './settings-view'
-
-const STYLES: ShieldStyle[] = ['solid', 'native', 'pattern']
 
 export function AppearanceSection({ snapshot, api }: SettingsProps) {
   const t = textsFor(snapshot.locale)
   const text = t.settings.appearance
   const { nativeBlur, license } = snapshot
-  const { appearance } = snapshot.settings
-  const pro = license.plan === 'pro'
+  const rules = PLAN_RULES[license.plan]
+  const appearance = appearanceForPlan(snapshot.settings.appearance, license.plan)
   // Lokal kopi, så markøren ikke hopper, mens main gemmer hvert tastetryk.
-  const [customLabel, setCustomLabel] = useState(appearance.customLabel)
+  const [customLabel, setCustomLabel] = useState(snapshot.settings.appearance.customLabel)
 
   const native = appearance.style === 'native'
   const nativeActive = native && nativeBlur.supported
   const label = appearance.showLabel
-    ? (pro && customLabel.trim()) || t.shield.defaultLabel
+    ? (rules.customLabel && customLabel.trim()) || t.shield.defaultLabel
     : null
 
   return (
@@ -30,12 +28,16 @@ export function AppearanceSection({ snapshot, api }: SettingsProps) {
       <fieldset>
         <legend className="mb-2 font-medium">{text.styleLegend}</legend>
         <div className="space-y-2">
-          {STYLES.map((style) => (
-            <label key={style} className="flex cursor-pointer items-start gap-3">
+          {SHIELD_STYLES.map((style) => (
+            <label
+              key={style}
+              className="flex cursor-pointer items-start gap-3 has-disabled:cursor-not-allowed has-disabled:opacity-60"
+            >
               <input
                 type="radio"
                 name="style"
                 className="mt-1 accent-accent"
+                disabled={!rules.styles.includes(style)}
                 checked={appearance.style === style}
                 onChange={() => void api.setAppearance({ style })}
               />
@@ -46,6 +48,9 @@ export function AppearanceSection({ snapshot, api }: SettingsProps) {
             </label>
           ))}
         </div>
+        {rules.styles.length < SHIELD_STYLES.length && (
+          <p className="mt-2 text-muted">{text.stylesPro}</p>
+        )}
       </fieldset>
 
       {native && nativeBlur.supported && <Message tone="warning">{text.nativeWarning}</Message>}
@@ -108,7 +113,7 @@ export function AppearanceSection({ snapshot, api }: SettingsProps) {
         <input
           type="text"
           maxLength={MAX_LABEL_LENGTH}
-          disabled={!pro || !appearance.showLabel}
+          disabled={!rules.customLabel || !appearance.showLabel}
           placeholder={t.shield.defaultLabel}
           value={customLabel}
           onChange={(event) => {
@@ -118,7 +123,7 @@ export function AppearanceSection({ snapshot, api }: SettingsProps) {
           className={`mt-1 font-normal ${inputClass}`}
         />
       </label>
-      {!pro && <p className="text-muted">{text.customLabelPro}</p>}
+      {!rules.customLabel && <p className="text-muted">{text.customLabelPro}</p>}
     </Section>
   )
 }

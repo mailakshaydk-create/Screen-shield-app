@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
-import { MIN_SHIELD_SIZE, SHIELD_LIMIT } from '@shared/constants'
+import { MIN_SHIELD_SIZE } from '@shared/constants'
 import { clampRect } from '@shared/geometry'
+import { PLAN_RULES } from '@shared/plans'
 import type { CreateShieldResult, Plan, Rect, Shield, Size } from '@shared/types'
 
 /**
@@ -20,7 +21,7 @@ export class ShieldStore {
 
   /** Et planskifte fjerner aldrig skjolde: det kunne afsløre indhold midt i en deling. */
   canAdd(plan: Plan, displayIds: readonly number[]): boolean {
-    return this.count(displayIds) < SHIELD_LIMIT[plan]
+    return this.count(displayIds) < PLAN_RULES[plan].maxShields
   }
 
   create(

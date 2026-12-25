@@ -2,6 +2,7 @@ import { join } from 'node:path'
 import { app, globalShortcut, nativeTheme, net, screen, type Display } from 'electron'
 import { defaultHotkey, formatAccelerator } from '@shared/accelerator'
 import { resolveLocale, textsFor, type Texts } from '@shared/i18n'
+import { allowedPatch, appearanceForPlan } from '@shared/plans'
 import { defaultSettings, mergeAppearance, parseSettings } from '@shared/settings'
 import type {
   Appearance,
@@ -20,9 +21,8 @@ import type {
 import { installAppMenu } from './app-menu'
 import { HotkeyManager } from './hotkey-manager'
 import { JsonStore } from './json-store'
-import { readLicenseConfig } from './license/config'
+import { createLicenseProvider } from './license/create-provider'
 import { isDevPro } from './license/dev-flags'
-import { LemonSqueezyClient } from './license/lemon-squeezy'
 import { LicenseService, parseLicenseRecord } from './license/license-service'
 import { Notifier } from './notifications'
 import { platform } from './platform'
@@ -69,11 +69,7 @@ export class Controller {
     installAppMenu(this.texts)
 
     this.license = new LicenseService({
-      config: readLicenseConfig(
-        import.meta.env.MAIN_VITE_LEMONSQUEEZY_STORE_ID,
-        import.meta.env.MAIN_VITE_LEMONSQUEEZY_PRODUCT_ID
-      ),
-      client: new LemonSqueezyClient((url, init) => net.fetch(url, init)),
+      provider: createLicenseProvider((url, init) => net.fetch(url, init)),
       store: new JsonStore(join(userData, 'license.json'), parseLicenseRecord),
       devPro: isDevPro(),
       platform: platform.id,
@@ -201,9 +197,8 @@ export class Controller {
   }
 
   setAppearance(patch: Partial<Appearance>): void {
-    const next = mergeAppearance(this.settings.appearance, patch)
-    if (this.license.plan !== 'pro') next.customLabel = this.settings.appearance.customLabel
-    this.saveSettings({ appearance: next })
+    const allowed = allowedPatch(patch, this.license.plan)
+    this.saveSettings({ appearance: mergeAppearance(this.settings.appearance, allowed) })
   }
 
   setHotkey(accelerator: string): HotkeyChangeResult {
@@ -240,10 +235,8 @@ export class Controller {
   // Udledt tilstand
 
   overlayState(displayId: number): OverlayState {
-    const { appearance } = this.settings
+    const appearance = this.appearance
     const nativeFallback = appearance.style === 'native' && !platform.nativeBlurSupport().supported
-    const pro = this.license.plan === 'pro'
-    const customLabel = pro ? appearance.customLabel.trim() : ''
     return {
       locale: this.locale,
       editing: this.editing,
@@ -253,7 +246,7 @@ export class Controller {
       nativeFallback,
       tintColor: appearance.tintColor,
       tintStrength: appearance.tintStrength,
-      label: appearance.showLabel ? customLabel || this.texts.shield.defaultLabel : null,
+      label: appearance.showLabel ? appearance.customLabel.trim() || this.texts.shield.defaultLabel : null,
       plan: this.license.plan,
       canAddShield: this.shields.canAdd(this.license.plan, this.displayIds),
       hotkeyLabel: this.hotkeyLabel
@@ -272,6 +265,11 @@ export class Controller {
       osFocus: this.osFocus,
       version: app.getVersion()
     }
+  }
+
+  /** Gemt udseende, begrænset til det planen giver adgang til. */
+  private get appearance(): Appearance {
+    return appearanceForPlan(this.settings.appearance, this.license.plan)
   }
 
   private get texts(): Texts {
@@ -322,7 +320,7 @@ export class Controller {
   private refreshOverlays(): void {
     // Sløringen skal ligge klar, før overlayet holder op med at tegne en dækkende flade.
     const native =
-      this.settings.appearance.style === 'native' && platform.nativeBlurSupport().supported
+      this.appearance.style === 'native' && platform.nativeBlurSupport().supported
     const targets =
       native && this.visible
         ? this.displays.flatMap(({ id, bounds }) =>

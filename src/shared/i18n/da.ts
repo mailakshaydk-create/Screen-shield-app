@@ -68,7 +68,7 @@ export const da = {
       styles: {
         solid: {
           name: 'Solid',
-          description: 'Mat og helt dækkende. Anbefales til skærmdeling.'
+          description: 'Frostet, mat og helt dækkende. Anbefales til skærmdeling.'
         },
         native: {
           name: 'Systemsløring',
@@ -79,6 +79,7 @@ export const da = {
           description: 'Helt dækkende med diagonale striber.'
         }
       },
+      stylesPro: 'Systemsløring og Mønster kræver Pro.',
       nativeWarning:
         'Systemsløring kan se anderledes ud eller mangle i Teams, Zoom og Google Meet. Brug Solid eller Mønster til fortroligt indhold.',
       nativeUnsupported: {
@@ -114,8 +115,15 @@ export const da = {
     },
     license: {
       title: 'Licens',
-      free: 'Free: ét skjold med standardtekst.',
-      pro: 'Pro: ubegrænsede skjolde og egen tekst.',
+      free: 'Free: ét aktivt skjold i standardstilen med standardtekst.',
+      pro: (devices: string) =>
+        `Pro: ubegrænsede skjolde, alle skjoldstile, egen tekst og op til ${devices} enheder.`,
+      upgradeTitle: 'Skift til Pro',
+      prices: {
+        monthly: (price: string) => `Pro Monthly: ${price} USD pr. måned`,
+        yearly: (price: string) => `Pro Yearly: ${price} USD pr. år`,
+        lifetime: (price: string) => `Pro Lifetime til version 1.x: ${price} USD, betales én gang`
+      },
       devOverride: 'Udviklertilstand: Pro er slået til uden licens.',
       keyLabel: 'Pro-licensnøgle',
       activate: 'Aktivér',
@@ -123,20 +131,27 @@ export const da = {
       deactivate: 'Fjern licens fra denne computer',
       deactivating: 'Fjerner …',
       activeKey: (key: string) => `Aktiv nøgle: ${key}`,
+      deviceName: (name: string) => `Enhedens navn: ${name}`,
       notConfigured: 'Licensaktivering er ikke sat op i denne version endnu.',
       problems: {
         expired: 'Licensen er udløbet. Forny den for at bruge Pro igen.',
-        invalid: 'Licensen er ikke længere gyldig på denne computer.',
+        revoked: 'Licensen er annulleret eller spærret. Forny den for at bruge Pro igen.',
+        invalid: 'Licensen gælder ikke længere for denne computer eller denne version af appen.',
         'needs-online-check': 'Licensen skal bekræftes. Opret forbindelse til internettet, og genstart appen.'
       },
       errors: {
         'not-configured': 'Licensaktivering er ikke sat op i denne version endnu.',
         'empty-key': 'Indtast en licensnøgle.',
         'invalid-key': 'Nøglen blev ikke genkendt. Tjek, at hele nøglen er med.',
-        'activation-limit': 'Nøglen er allerede brugt på det højeste antal computere. Fjern den fra en anden først.',
+        'activation-limit': 'Nøglen er allerede i brug på det højeste antal enheder. Fjern den fra en anden enhed først.',
         expired: 'Licensen er udløbet.',
-        'wrong-product': 'Nøglen hører til et andet produkt.',
-        network: 'Der var ingen kontakt til licensserveren. Tjek forbindelsen, og prøv igen.',
+        revoked: 'Licensen er annulleret eller spærret.',
+        refused:
+          'Nøglen kunne ikke aktiveres. Tjek, om den er udløbet, annulleret eller i brug på for mange enheder.',
+        'wrong-product': 'Nøglen hører til et andet produkt eller en anden version.',
+        network: 'Der er ingen forbindelse til licensserveren. Tjek internettet, og prøv igen.',
+        timeout: 'Licensserveren svarede ikke i tide. Prøv igen om lidt.',
+        unavailable: 'Licensserveren har problemer lige nu. Prøv igen senere.',
         busy: 'Vent, til den igangværende licenshandling er færdig.'
       }
     },

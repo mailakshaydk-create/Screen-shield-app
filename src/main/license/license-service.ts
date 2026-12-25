@@ -1,40 +1,40 @@
 import { randomUUID } from 'node:crypto'
 import type { LicenseActionResult, LicenseView, Plan } from '@shared/types'
-import type { LicenseConfig } from './config'
-import { LicenseNetworkError, type LemonSqueezyClient, type LicenseReply } from './lemon-squeezy'
+import { LicenseProviderError, type LicenseProvider } from './provider'
 
 const DAY = 24 * 60 * 60 * 1000
 /** Så længe virker Pro uden kontakt til licensserveren. */
 export const OFFLINE_GRACE_MS = 14 * DAY
 const RECHECK_AFTER_MS = DAY
 
+const STATES = ['active', 'expired', 'revoked', 'invalid'] as const
+
 export interface LicenseRecord {
+  provider: string
   key: string
-  instanceId: string
-  state: 'active' | 'expired' | 'invalid'
+  activationId: string
+  deviceName: string
+  state: (typeof STATES)[number]
   lastValidatedAt: number
 }
 
 export function parseLicenseRecord(input: unknown): LicenseRecord | null {
   if (typeof input !== 'object' || input === null) return null
   const raw = input as Record<string, unknown>
-  if (typeof raw.key !== 'string' || typeof raw.instanceId !== 'string') return null
-  if (raw.state !== 'active' && raw.state !== 'expired' && raw.state !== 'invalid') return null
-  if (typeof raw.lastValidatedAt !== 'number') return null
-  return {
-    key: raw.key,
-    instanceId: raw.instanceId,
-    state: raw.state,
-    lastValidatedAt: raw.lastValidatedAt
-  }
+  const { provider, key, activationId, deviceName, lastValidatedAt } = raw
+  const state = STATES.find((s) => s === raw.state)
+  if (typeof provider !== 'string' || typeof key !== 'string') return null
+  if (typeof activationId !== 'string' || typeof deviceName !== 'string') return null
+  if (!state || typeof lastValidatedAt !== 'number') return null
+  return { provider, key, activationId, deviceName, state, lastValidatedAt }
 }
 
 interface Deps {
-  config: LicenseConfig | null
-  client: Pick<LemonSqueezyClient, 'activate' | 'validate' | 'deactivate'>
+  /** null, når aktivering ikke er sat op i dette build. */
+  provider: LicenseProvider | null
   store: { load(): LicenseRecord | null; save(record: LicenseRecord | null): void }
   devPro: boolean
-  /** Fx "macos". Sendes til Lemon Squeezy som navn på enheden. Computerens navn sendes ikke. */
+  /** Fx "macos". Indgår i enhedens navn hos udbyderen. Computerens eget navn sendes ikke. */
   platform: string
   onChange: () => void
   now?: () => number
@@ -46,7 +46,9 @@ export class LicenseService {
   private readonly now: () => number
 
   constructor(private readonly deps: Deps) {
-    this.record = deps.store.load()
+    const record = deps.store.load()
+    // En licens fra en anden udbyder kan ikke valideres og giver derfor ikke Pro.
+    this.record = record && record.provider === deps.provider?.id ? record : null
     this.now = deps.now ?? Date.now
   }
 
@@ -58,12 +60,13 @@ export class LicenseService {
   get view(): LicenseView {
     const { record } = this
     let problem: LicenseView['problem'] = null
-    if (record?.state === 'expired' || record?.state === 'invalid') problem = record.state
+    if (record && record.state !== 'active') problem = record.state
     else if (record && !this.withinGrace(record)) problem = 'needs-online-check'
     return {
       plan: this.plan,
       maskedKey: record ? `••••${record.key.slice(-4)}` : null,
-      configured: this.deps.config !== null,
+      deviceName: record?.deviceName ?? null,
+      configured: this.deps.provider !== null,
       devOverride: this.deps.devPro,
       problem
     }
@@ -72,24 +75,18 @@ export class LicenseService {
   activate(rawKey: string): Promise<LicenseActionResult> {
     return this.exclusive(async () => {
       const key = rawKey.trim()
-      const { config, client } = this.deps
-      if (!config) return { ok: false, error: 'not-configured' }
+      const { provider } = this.deps
+      if (!provider) return { ok: false, error: 'not-configured' }
       if (!key) return { ok: false, error: 'empty-key' }
 
-      const name = `ScreenShield ${this.deps.platform} ${randomUUID().slice(0, 8)}`
-      const reply = await client.activate(key, name)
-      if (!reply.ok || !reply.instanceId) {
-        if (reply.status === 'expired') return { ok: false, error: 'expired' }
-        return { ok: false, error: reply.limitReached ? 'activation-limit' : 'invalid-key' }
-      }
-      if (!this.matchesProduct(reply, config)) {
-        // Nøglen hører til noget andet. Frigiv den plads, vi lige har brugt.
-        await client.deactivate(key, reply.instanceId).catch(() => undefined)
-        return { ok: false, error: 'wrong-product' }
-      }
+      const deviceName = `ScreenShield ${this.deps.platform} ${randomUUID().slice(0, 8)}`
+      const result = await provider.activate(key, deviceName)
+      if (!result.ok) return { ok: false, error: result.reason }
       this.setRecord({
+        provider: provider.id,
         key,
-        instanceId: reply.instanceId,
+        activationId: result.activationId,
+        deviceName,
         state: 'active',
         lastValidatedAt: this.now()
       })
@@ -99,35 +96,31 @@ export class LicenseService {
 
   deactivate(): Promise<LicenseActionResult> {
     return this.exclusive(async () => {
-      if (!this.record) return { ok: true }
-      // En netværksfejl kastes videre, så pladsen ikke går tabt på serveren.
-      // Et afslag betyder, at enheden allerede er fjernet, og så ryddes den også lokalt.
-      await this.deps.client.deactivate(this.record.key, this.record.instanceId)
+      const { provider } = this.deps
+      if (!provider || !this.record) return { ok: true }
+      // En teknisk fejl kastes videre, så pladsen ikke går tabt hos udbyderen.
+      await provider.deactivate(this.record.key, this.record.activationId)
       this.setRecord(null)
       return { ok: true }
     })
   }
 
-  /** Kaldes ved opstart og jævnligt. Netværksfejl ændrer aldrig licensens tilstand. */
+  /** Kaldes ved opstart og jævnligt. Tekniske fejl ændrer aldrig licensens tilstand. */
   async revalidate(force = false): Promise<void> {
     const { record } = this
-    const { config } = this.deps
-    if (!record || !config) return
+    const { provider } = this.deps
+    if (!record || !provider) return
     const age = this.now() - record.lastValidatedAt
     if (!force && age >= 0 && age < RECHECK_AFTER_MS) return
     await this.exclusive(async () => {
-      const reply = await this.deps.client.validate(record.key, record.instanceId)
-      if (reply.ok && this.matchesProduct(reply, config)) {
-        this.setRecord({ ...record, state: 'active', lastValidatedAt: this.now() })
-      } else {
-        this.setRecord({ ...record, state: reply.status === 'expired' ? 'expired' : 'invalid' })
-      }
+      const result = await provider.validate(record.key, record.activationId)
+      this.setRecord(
+        result.ok
+          ? { ...record, state: 'active', lastValidatedAt: this.now() }
+          : { ...record, state: result.reason }
+      )
       return { ok: true }
     })
-  }
-
-  private matchesProduct(reply: LicenseReply, config: LicenseConfig): boolean {
-    return reply.storeId === config.storeId && reply.productId === config.productId
   }
 
   private withinGrace(record: LicenseRecord): boolean {
@@ -150,8 +143,9 @@ export class LicenseService {
     try {
       return await action()
     } catch (error) {
-      if (!(error instanceof LicenseNetworkError)) console.error('Licensfejl', error)
-      return { ok: false, error: 'network' }
+      if (error instanceof LicenseProviderError) return { ok: false, error: error.code }
+      console.error('Licensfejl', error)
+      return { ok: false, error: 'unavailable' }
     } finally {
       this.busy = false
     }

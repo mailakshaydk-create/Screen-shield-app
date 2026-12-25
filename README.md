@@ -44,7 +44,7 @@ Installationsfiler havner i `release/`.
 src/main/        Tray, genvejstast, vinduer, IPC, indstillinger, licens
   controller.ts  Ejer appens tilstand og binder modulerne sammen
   platform/      OS-specifikke kald (macOS, Windows, øvrige)
-  license/       Lemon Squeezy, offline-periode, udvikler-flag
+  license/       Licensservice, udbyder (Polar.sh), offline-periode, udvikler-flag
   windows/       Overlay pr. skærm, systemsløring, indstillingsvindue
 src/preload/     Typet bro (contextIsolation og sandbox, ingen nodeIntegration)
 src/renderer/    Visningerne overlay og indstillinger
@@ -102,7 +102,7 @@ Kør listen på både Mac og Windows, hvor ikke andet står. Brug en ekstra enhe
 - [ ] Ramme og hjælpetekst vises på alle skærme, også hen over menulinje og proceslinje
 - [ ] Tegn, flyt, ændr størrelse i alle fire hjørner og slet
 - [ ] Esc afslutter uden først at klikke, også når musen er på en anden skærm
-- [ ] Free: skjold nummer to afvises med en forklaring. `npm run dev:pro`: flere skjolde og egen tekst virker
+- [ ] Free: skjold nummer to afvises med en forklaring. `npm run dev:pro`: flere skjolde, alle stile og egen tekst virker
 - [ ] Cmd+W / Alt+F4 afslutter kun redigering
 
 **Passiv tilstand**
@@ -141,23 +141,61 @@ Kontakten stopper altid ScreenShields egne notifikationer. Andre apps påvirkes 
   `ScreenShield Fokus til` og `ScreenShield Fokus fra`. Så kører kontakten dem.
 - **Windows:** Der er ingen offentlig API. Appen siger det og linker til systemindstillingen.
 
-## Free, Pro og Lemon Squeezy
+## Planer og priser
 
-Free giver ét skjold på de tilsluttede skærme. Pro giver ubegrænsede skjolde og egen tekst. Et planskifte fjerner
-aldrig skjolde, der allerede er fremme, fordi det kunne afsløre indhold midt i et møde.
+| Plan | Pris | Indhold |
+| --- | --- | --- |
+| Free | 0 USD | Ét aktivt skjold, standardstilen Solid (frostet) og standardtekst |
+| Pro Monthly | 4.99 USD pr. måned | Alt i Pro |
+| Pro Yearly | 30 USD pr. år | Alt i Pro |
+| Pro Lifetime til version 1.x | 60 USD, betales én gang | Alt i Pro i alle 1.x-versioner |
 
-1. Opret produktet i Lemon Squeezy, slå licensnøgler til, og vælg en aktiveringsgrænse.
-2. Kopiér `.env.example` til `.env`, og udfyld butikkens og produktets ID. Det er offentlige ID'er.
-3. Byg appen igen. Uden ID'erne er aktivering slået fra, og feltet siger det.
-4. Test aktivering, forkert nøgle, nøgle til et andet produkt, opbrugt grænse og fjernelse.
+**Pro** giver ubegrænsede skjolde, alle skjoldstile, egne tekster og op til 3 enheder. Regler og viste priser står i
+`src/shared/plans.ts`. Priser og enhedsgrænse skal rettes samme sted og hos Polar.
 
-Læg aldrig en Lemon Squeezy API-nøgle i projektet. License API'et kræver den ikke, og alt i `.env` med præfikset
-`MAIN_VITE_` kan læses i den færdige app. Licensen tjekkes ved opstart og dagligt. Uden forbindelse virker Pro i
-14 dage. `license.json` er almindelig JSON, som en teknisk bruger kan ændre. Det bremser almindelig deling af
-nøgler, men er ikke kopibeskyttelse.
+Et planskifte fjerner aldrig skjolde, der allerede er fremme, fordi det kunne afsløre indhold midt i et møde.
+Mister brugeren Pro, vises skjoldene i standardstilen. De gemte Pro-valg kommer igen, hvis licensen fornyes.
 
-**Udvikler-flag:** `npm run dev:pro` virker aldrig i en pakket app. Sæt `ALLOW_DEV_PRO` til `false` i
-`src/main/license/dev-flags.ts` for at fjerne muligheden helt.
+## Licenser med Polar.sh
+
+Appen taler kun med `LicenseService`. Udbyderen ligger bag grænsefladen i `src/main/license/provider.ts` og vælges i
+`create-provider.ts`. Alt om Polars API står i `src/main/license/polar/api-contract.ts`.
+
+**Læg aldrig en Polar access token i projektet.** Appen bruger kun de offentlige endepunkter under
+`/v1/customer-portal/license-keys/`, som ikke kræver en. Alt i `.env` med præfikset `MAIN_VITE_` kan læses i den
+færdige app. `npm run verify` stopper, hvis der ligger en token i buildet.
+
+### Tjekliste for live opsætning
+
+- [ ] Opret en organisation i [sandbox](https://sandbox.polar.sh/start), og gennemfør hele listen dér først
+- [ ] Opret to benefits af typen **License Keys**: ét til abonnementer og ét til Lifetime 1.x. Sæt **Limit
+      Activations** til 3 på begge, og slå kundens egen deaktivering til. Uden grænse afviser Polar aktivering
+- [ ] Lad **Expires** være slået fra på Lifetime. Abonnementsnøgler følger selv abonnementet
+- [ ] Opret produkterne Pro Monthly, Pro Yearly og Pro Lifetime med priserne ovenfor, og tilknyt den rette benefit
+- [ ] Kopiér `.env.example` til `.env`, og udfyld API-adresse, organisations-ID og begge benefit-ID'er
+- [ ] Tjek `api-contract.ts` mod [Polars guide](https://polar.sh/docs/features/benefits/validate-license-keys.md):
+      adresser, felter, `error`-koder og ordlyden i `detail`
+- [ ] Test i sandbox: køb, aktivering, enhed nummer 4, forkert nøgle, opsagt abonnement, fjernelse og uden internet
+- [ ] Skift til produktionens ID'er, lad `MAIN_VITE_POLAR_API_URL` være tom, byg igen, og test med et rigtigt køb
+
+### Værd at vide
+
+- **Kontrolleret:** Adresser og felter er tjekket mod Polars dokumentation 25.12.2026 (API-version 2026-10). Et
+  gennemført køb og en rigtig nøgle er **ikke** testet endnu.
+- **Ordlyden i `detail`** er ikke en del af dokumentationen. Den skelner mellem udløbet, annulleret og opbrugt
+  grænse. Ændres den, viser appen en generel besked, men giver aldrig Pro ved en fejl.
+- **API-version:** Appen sender ikke `Polar-Version`. Polar anbefaler en fast version, men fjerner den efter højst
+  ni måneder, og så ville installerede apps holde op med at virke. Hold øje med Polars
+  [API-ændringer](https://polar.sh/docs/changelog/api.md) hvert kvartal.
+- **Version 2:** Udelad Lifetime 1.x-benefittet fra `MAIN_VITE_POLAR_BENEFIT_IDS` i 2.x-builds. Så gælder
+  abonnementer stadig, mens Lifetime-nøgler kun virker i 1.x.
+- **Uden internet** virker Pro i 14 dage efter sidste godkendte tjek. Licensen tjekkes ved opstart og dagligt.
+- **Beskyttelse:** `license.json` er almindelig JSON, som en teknisk bruger kan ændre. Det bremser almindelig deling
+  af nøgler, men er ikke kopibeskyttelse.
+
+**Udvikler-flag:** `npm run dev:pro` slår Pro til uden licens. Flaget fjernes helt fra produktions-builds, og
+`npm run verify` kontrollerer det. Sæt `ALLOW_DEV_PRO` til `false` i `src/main/license/dev-flags.ts` for også at
+fjerne det i udvikling.
 
 ## Codesigning
 

@@ -35,7 +35,7 @@ const snapshot: SettingsSnapshot = {
   settings: defaultSettings('Command+Shift+H'),
   hotkey: { accelerator: 'Command+Shift+H', registered: true },
   hotkeyLabel: '⇧⌘H',
-  license: { plan: 'free', maskedKey: null, configured: false, devOverride: false, problem: null },
+  license: { plan: 'free', maskedKey: null, deviceName: null, configured: false, devOverride: false, problem: null },
   platform: 'macos',
   nativeBlur: { supported: true },
   osFocus: 'needs-setup',
@@ -105,9 +105,27 @@ describe('indstillinger', () => {
     expect(custom).toContain('value="Løntal"')
     expect(custom).toContain(`placeholder="${en.shield.defaultLabel}"`)
   })
+  it('låser Pro-stile og viser priser i Free', () => {
+    const html = settings()
+    expect(html.match(/type="radio"[^>]*disabled/g)).toHaveLength(2)
+    expect(html).toContain(t.settings.appearance.stylesPro)
+    expect(html).toContain('Pro Monthly: 4,99 USD pr. måned')
+    expect(html).toContain('Pro Yearly: 30 USD pr. år')
+    expect(html).toContain('Pro Lifetime til version 1.x: 60 USD')
+    expect(settings({ locale: 'en' })).toContain('Pro Monthly: 4.99 USD per month')
+  })
+  it('åbner alle stile og skjuler priser i Pro', () => {
+    const license = { ...snapshot.license, plan: 'pro' as const, maskedKey: '••••1234', deviceName: 'ScreenShield macos ab12' }
+    const html = settings({ license })
+    expect(html).not.toMatch(/type="radio"[^>]*disabled/)
+    expect(html).not.toContain(t.settings.license.upgradeTitle)
+    expect(html).toContain('ScreenShield macos ab12')
+    expect(html).toContain('op til 3 enheder')
+  })
   it('forklarer fallback, når systemsløring mangler', () => {
     const base = snapshot.settings
     const html = settings({
+      license: { ...snapshot.license, plan: 'pro' },
       settings: { ...base, appearance: { ...base.appearance, style: 'native' } },
       nativeBlur: { supported: false, reason: 'windows-too-old' }
     })

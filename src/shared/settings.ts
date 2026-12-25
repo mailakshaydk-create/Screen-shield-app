@@ -2,16 +2,15 @@ import { isValidAccelerator } from './accelerator'
 import { isHexColor } from './color'
 import { MAX_LABEL_LENGTH } from './constants'
 import { isLanguagePreference } from './i18n'
+import { SHIELD_STYLES, STANDARD_STYLE } from './plans'
 import type { Appearance, Settings, ShieldStyle } from './types'
-
-const STYLES: readonly ShieldStyle[] = ['solid', 'native', 'pattern']
 
 export function defaultSettings(hotkey: string): Settings {
   return {
     language: 'auto',
     hotkey,
     appearance: {
-      style: 'solid',
+      style: STANDARD_STYLE,
       tintColor: '#1f4e5f',
       tintStrength: 25,
       showLabel: true,
@@ -28,7 +27,7 @@ const asObject = (value: unknown): Record<string, unknown> =>
 export function mergeAppearance(base: Appearance, input: unknown): Appearance {
   const raw = asObject(input)
   return {
-    style: STYLES.includes(raw.style as ShieldStyle) ? (raw.style as ShieldStyle) : base.style,
+    style: SHIELD_STYLES.includes(raw.style as ShieldStyle) ? (raw.style as ShieldStyle) : base.style,
     tintColor: isHexColor(raw.tintColor) ? raw.tintColor.toLowerCase() : base.tintColor,
     tintStrength:
       typeof raw.tintStrength === 'number' && Number.isFinite(raw.tintStrength)

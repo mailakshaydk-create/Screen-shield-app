@@ -66,10 +66,12 @@ export interface LicenseView {
   plan: Plan
   /** Maskeret nøgle. Den fulde nøgle forlader aldrig main-processen. */
   maskedKey: string | null
-  /** Butikkens ID'er er bygget ind, så nøgler kan aktiveres. */
+  /** Enhedens navn hos betalingsudbyderen, så brugeren kan kende den igen dér. */
+  deviceName: string | null
+  /** Udbyderens offentlige ID'er er bygget ind, så nøgler kan aktiveres. */
   configured: boolean
   devOverride: boolean
-  problem: 'expired' | 'invalid' | 'needs-online-check' | null
+  problem: 'expired' | 'revoked' | 'invalid' | 'needs-online-check' | null
 }
 
 export type LicenseError =
@@ -78,8 +80,12 @@ export type LicenseError =
   | 'invalid-key'
   | 'activation-limit'
   | 'expired'
+  | 'revoked'
+  | 'refused'
   | 'wrong-product'
   | 'network'
+  | 'timeout'
+  | 'unavailable'
   | 'busy'
 
 export type LicenseActionResult = { ok: true } | { ok: false; error: LicenseError }

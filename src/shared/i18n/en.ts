@@ -70,7 +70,7 @@ export const en: Texts = {
       styles: {
         solid: {
           name: 'Solid',
-          description: 'Matte and fully opaque. Recommended for screen sharing.'
+          description: 'Frosted, matte and fully opaque. Recommended for screen sharing.'
         },
         native: {
           name: 'System blur',
@@ -81,6 +81,7 @@ export const en: Texts = {
           description: 'Fully opaque with diagonal stripes.'
         }
       },
+      stylesPro: 'System blur and Pattern require Pro.',
       nativeWarning:
         'System blur may look different or be missing in Teams, Zoom and Google Meet. Use Solid or Pattern for confidential content.',
       nativeUnsupported: {
@@ -116,8 +117,15 @@ export const en: Texts = {
     },
     license: {
       title: 'License',
-      free: 'Free: one shield with the default text.',
-      pro: 'Pro: unlimited shields and custom text.',
+      free: 'Free: one active shield in the standard style with the default text.',
+      pro: (devices) =>
+        `Pro: unlimited shields, all shield styles, custom text and up to ${devices} devices.`,
+      upgradeTitle: 'Upgrade to Pro',
+      prices: {
+        monthly: (price) => `Pro Monthly: ${price} USD per month`,
+        yearly: (price) => `Pro Yearly: ${price} USD per year`,
+        lifetime: (price) => `Pro Lifetime for version 1.x: ${price} USD, one-time payment`
+      },
       devOverride: 'Developer mode: Pro is enabled without a license.',
       keyLabel: 'Pro license key',
       activate: 'Activate',
@@ -125,10 +133,12 @@ export const en: Texts = {
       deactivate: 'Remove license from this computer',
       deactivating: 'Removing…',
       activeKey: (key) => `Active key: ${key}`,
+      deviceName: (name) => `Device name: ${name}`,
       notConfigured: 'License activation isn’t set up in this version yet.',
       problems: {
         expired: 'Your license has expired. Renew it to use Pro again.',
-        invalid: 'The license is no longer valid on this computer.',
+        revoked: 'Your license has been canceled or disabled. Renew it to use Pro again.',
+        invalid: 'The license is no longer valid for this computer or this version of the app.',
         'needs-online-check': 'Your license needs to be verified. Connect to the internet and restart the app.'
       },
       errors: {
@@ -136,10 +146,15 @@ export const en: Texts = {
         'empty-key': 'Enter a license key.',
         'invalid-key': 'The key wasn’t recognized. Check that you entered the whole key.',
         'activation-limit':
-          'This key is already in use on the maximum number of computers. Remove it from one of them first.',
+          'This key is already in use on the maximum number of devices. Remove it from another device first.',
         expired: 'The license has expired.',
-        'wrong-product': 'This key belongs to a different product.',
-        network: 'Couldn’t reach the license server. Check your connection and try again.',
+        revoked: 'The license has been canceled or disabled.',
+        refused:
+          'The key couldn’t be activated. Check whether it has expired, been canceled or is in use on too many devices.',
+        'wrong-product': 'This key belongs to a different product or version.',
+        network: 'Can’t connect to the license server. Check your internet connection and try again.',
+        timeout: 'The license server took too long to respond. Try again in a moment.',
+        unavailable: 'The license server is having problems right now. Try again later.',
         busy: 'Wait for the current license action to finish.'
       }
     },

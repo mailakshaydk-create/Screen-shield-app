@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { acceleratorFromKey, formatAccelerator, isValidAccelerator } from '@shared/accelerator'
 import { clampRect, isRect, moveRect, rectFromPoints, resizeRect } from '@shared/geometry'
+import { allowedPatch, appearanceForPlan, PLAN_RULES } from '@shared/plans'
 import { defaultSettings, parseSettings } from '@shared/settings'
 
 const bounds = { width: 1000, height: 800 }
@@ -107,6 +108,27 @@ describe('indstillinger', () => {
       ...defaults,
       silentMode: true,
       appearance: { ...defaults.appearance, tintStrength: 100 }
+    })
+  })
+})
+
+describe('Free og Pro', () => {
+  const { appearance } = defaultSettings('Command+Shift+H')
+  const custom = { ...appearance, style: 'pattern' as const, customLabel: 'Løntal' }
+  it('giver Free ét skjold, standardstilen og ingen egen tekst', () => {
+    expect(PLAN_RULES.free.maxShields).toBe(1)
+    expect(appearanceForPlan(custom, 'free')).toEqual({ ...custom, style: 'solid', customLabel: '' })
+    expect(allowedPatch({ style: 'native', customLabel: 'x', tintStrength: 5 }, 'free')).toEqual({
+      tintStrength: 5
+    })
+  })
+  it('giver Pro ubegrænsede skjolde, alle stile og egen tekst', () => {
+    expect(PLAN_RULES.pro.maxShields).toBe(Number.POSITIVE_INFINITY)
+    expect(PLAN_RULES.pro.styles).toEqual(['solid', 'native', 'pattern'])
+    expect(appearanceForPlan(custom, 'pro')).toEqual(custom)
+    expect(allowedPatch({ style: 'native', customLabel: 'x' }, 'pro')).toEqual({
+      style: 'native',
+      customLabel: 'x'
     })
   })
 })

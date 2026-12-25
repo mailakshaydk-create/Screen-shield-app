@@ -35,6 +35,9 @@ if (errors.length === 0) {
       check(ok, `${file} kræver ${name}, som ikke er tilgængelig`)
     }
   }
+  const main = read('out/main/index.js')
+  check(!main.includes('--dev-pro'), 'Udvikler-flaget til Pro er med i produktions-buildet')
+  check(!/polar_[a-z]+_\w{8}/.test(main), 'Der ligger en Polar-token i buildet. Tilbagekald den hos Polar')
   for (const page of ['overlay', 'settings']) {
     const html = read(`out/renderer/${page}.html`)
     check(html.includes('Content-Security-Policy'), `${page}.html mangler CSP`)
